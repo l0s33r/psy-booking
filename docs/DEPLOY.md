@@ -5,7 +5,7 @@ hosting with SSH). Example path: `/var/www/psychologist_site`; substitute your o
 
 ## 1. Requirements
 
-- PHP 8.0+ with `pdo_sqlite`, `mbstring`, `json`;
+- PHP 8.2+ with `pdo_sqlite`, `mbstring`, `json`;
 - Python 3.11+, `python3-venv`, `pip`;
 - SQLite 3;
 - Apache with `mod_headers`, `mod_expires` (or nginx);
@@ -69,8 +69,10 @@ Check that the database was created and the bot responds to `/start`. Stop the p
 ### Permissions
 
 ```bash
-sudo chown -R www-data:www-data /var/www/psychologist_site/tg_psy
-sudo chmod 750 /var/www/psychologist_site/tg_psy
+sudo chown -R www-data:www-data /var/www/psychologist_site/tg_psy/{.venv,bookings.db*}
+sudo chgrp www-data /var/www/psychologist_site/tg_psy{,/.env}
+sudo chmod 640 /var/www/psychologist_site/tg_psy/.env
+sudo chmod 2770 /var/www/psychologist_site/tg_psy
 sudo chmod 640 /var/www/psychologist_site/tg_psy/bookings.db
 ```
 
@@ -80,6 +82,7 @@ Write access to `app/data/` is also required for logs:
 
 ```bash
 sudo chown -R www-data:www-data /var/www/psychologist_site/app/data
+sudo chown www-data:www-data /var/www/psychologist_site/app/.env
 ```
 
 ## 4. Web server
@@ -154,8 +157,12 @@ server {
 
 ### systemd (recommended)
 
-Edit `tg_psy/deploy/julia-bot.service` to specify `User` and `WorkingDirectory`,
-then:
+The unit uses `www-data` and the installation path above. Adjust `User`,
+`WorkingDirectory` and `ExecStart` if your installation differs.
+
+```bash
+cd /var/www/psychologist_site
+```
 
 ```bash
 sudo cp tg_psy/deploy/julia-bot.service /etc/systemd/system/
@@ -226,9 +233,37 @@ The script prints a short summary and exits with code 1 on failure.
 
 ## 8. Updating
 
+### Existing reg.ru installation
+
+The server runs `tg_psy/deploy/pull_deploy.sh` from cron. The default source
+is GitHub `main`. The server can pick up a push before GitHub Actions finishes.
+Use one deploy job and one watchdog, both under the hosting account. This mode
+owns the worker lifecycle and must run separately from systemd. It requires
+Bash, Git, GNU tar, curl, Linux flock and a working `tg_psy/.venv`.
+
+```cron
+*/5 * * * * cd ~/www/tg_psy && bash deploy/pull_deploy.sh >> cron.log 2>&1
+* * * * * cd ~/www/tg_psy && sh deploy/watchdog.sh
+```
+
+Use the existing jobs if already configured. For another installation, set
+`LIVE_SITE`, `LIVE_APP`, `LIVE_TG` and `HEALTH_URL` to its paths and endpoint.
+Both processes must use `$LIVE_TG/bookings.db`. Leave `REPO_DIR` unset for a fresh
+clone. If set, it must point to a clean checkout already updated by the operator.
+
+The script stages the runtime files, verifies a backup of an existing database,
+installs dependencies, overlays the three directories and restarts the worker.
+Private configuration, logs and the database stay in place. A successful health
+check records the revision in `tg_psy/.deploy_rev`. Inspect `cron.log` and
+`bot.stdout` after a failure. Files may already have changed. Revert the faulty
+commit on `main` and verify the next deployment. Review schema compatibility
+before restoring any database backup to avoid losing newer bookings.
+
+### Standalone VPS with systemd
+
 ```bash
 cd /var/www/psychologist_site
-sudo -u www-data git pull --ff-only
+git pull --ff-only
 sudo -u www-data tg_psy/.venv/bin/pip install -r tg_psy/requirements.txt
 sudo systemctl restart julia-bot
 ```

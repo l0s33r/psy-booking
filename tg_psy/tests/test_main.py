@@ -11,6 +11,7 @@ class _Bot:
         self.calls = 0
 
     async def delete_webhook(self, drop_pending_updates=False):
+        assert not drop_pending_updates
         self.calls += 1
         if self.calls <= self.failures:
             raise RuntimeError("Request timeout error")

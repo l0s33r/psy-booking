@@ -129,7 +129,8 @@ are hidden automatically.
 ## 7. Tests
 
 ```bash
-pytest
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
 
 Tests use temporary database files (`tmp_path`) and cover:
@@ -142,7 +143,7 @@ Tests use temporary database files (`tmp_path`) and cover:
 - generating available slots with working windows and booked slots;
 - VK/MAX booking engine, channel adapters, deep links;
 - Telemost meeting scheduler and Telemost API client;
-- privacy operations (retention, erasure), schema migrations (153 tests total).
+- privacy operations (retention, erasure), schema migrations.
 
 ## Project structure
 
@@ -229,4 +230,4 @@ Both the bot and the site use **one database**, `bookings.db`.
   and the bot heartbeat; both are published by the site at `/api/health.php`.
 - Fixed: the bot no longer offers times that have already passed today.
 - Service deployment: `deploy/julia-bot.service` (systemd) or `deploy/watchdog.sh` (cron).
-- Tests: `pytest` (153 tests, including channels, Telemost scheduler, and privacy).
+- Tests: `pytest` (including channels, Telemost scheduler, and privacy).

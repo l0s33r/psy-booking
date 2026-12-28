@@ -1,4 +1,4 @@
-# Psy Booking
+# Julia Turbasova · Consultation booking
 
 **Consultation booking system for a private practice** · [los33r](https://github.com/l0s33r)
 
@@ -51,6 +51,37 @@ The next available time is visible immediately on the homepage. On the mobile ca
   <img src="docs/screenshots/booking-mobile.jpg" width="36%" alt="Selecting a time on mobile and opening Telegram">
 </p>
 
+## Local development
+
+Use a Linux shell, Git, GNU tar, Python 3.12, PHP 8.2 with PDO SQLite, and Node.js 24 for syntax checks. The site runs directly from HTML, CSS and JavaScript. Run these commands from the repository root.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r tg_psy/requirements-dev.txt
+python -m playwright install --with-deps chromium
+python tests/fixture.py .
+```
+
+Open [the English site](http://127.0.0.1:8765/?lang=en) or [the Russian site](http://127.0.0.1:8765/?lang=ru). The fixture creates an isolated temporary schedule and uses test links. Stop it with Ctrl+C before running the checks, or set `PORT` to use a different port. If Chromium is already installed, export `CHROMIUM` with its executable path instead of installing a browser.
+
+## Build and verify a release
+
+```bash
+bash scripts/lint.sh
+(cd tg_psy && python -m pytest -q)
+bash scripts/build.sh dist
+bash scripts/check.sh dist
+```
+
+Choose a new output directory for each build. The builder copies the current contents of tracked runtime files into `site/`, `app/` and `tg_psy/`. Add new source files to Git before building. The checks run the PHP API and Chromium against the packaged application and a fresh database. They follow a selection through consent, booking, payment approval, calendar invitation, rescheduling and cancellation. Telegram transport is mocked.
+
+## Production and updates
+
+Follow the [server guide](docs/DEPLOY.md) to configure private environment files, a shared database, the bot virtual environment and HTTPS. Serve only `site/`. Run `python -m pip install -r tg_psy/requirements.txt` in the production virtual environment. The website needs no Node.js process.
+
+GitHub Actions runs lint, bot tests and release checks on pull requests and pushes to `main`. Dependabot checks Python packages and GitHub Actions weekly. The hosting server pulls `main` independently of CI, so complete the checks before pushing. The [deployment script](tg_psy/deploy/pull_deploy.sh) backs up SQLite, installs the release, restarts the worker and verifies its heartbeat. Check `/api/health.php?strict=1` after each release.
+
 ## Validating correctness
 
 The most important contract between the website and bots is a consistent answer to the question "Which hours are available?" PHP and Python calculate times independently. In CI, both implementations receive the [same inputs](tests/fixtures/slots_cases.json) and a [test](tests/check_slots_contract.py) compares their results.
@@ -64,3 +95,5 @@ The most important contract between the website and bots is a consistent answer 
 ---
 
 The code is released under the [MIT license](LICENSE). Website text, photographs, and branding materials belong to the copyright holder and are not covered by the code license.
+
+Manrope is served locally under the [SIL Open Font License](site/fonts/manrope-LICENSE.txt).

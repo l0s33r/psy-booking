@@ -34,3 +34,17 @@ watchdog.log
 *.key
 *_deploy_key
 *.bak
+
+# Release builds, private spool, backups and local test caches
+dist/
+.ruff_cache/
+spool/
+psy-backups/
+*.sqlite*
+*.db-*
+*.log.*
+*.stdout.*
+*.pem
+*.pid
+.deploy_rev
+.deploy.lock

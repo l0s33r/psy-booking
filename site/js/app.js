@@ -57,6 +57,9 @@
     menu.classList.toggle('open', open);
     tg.setAttribute('aria-expanded', String(open));
   }
+  document.addEventListener('focusin', function (e) {
+    if (menuOpen && !e.target.closest('.nav')) setMenu(false);
+  });
   tg.addEventListener('click', function () { setMenu(!menuOpen); });
   menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
   // close on Escape / on a tap outside the panel / when the layout returns to desktop
@@ -90,81 +93,91 @@
   $('#cookieSettings').addEventListener('click', function () { bar.hidden = false; });
   applyChoice();
 
-  // ---- motion: reveals, parallax, header state (skipped for reduced motion) ----
-  var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if (!reducedMotion) {
-    var revealEls = all('[data-reveal]');
-    revealEls.forEach(function (el) { el.classList.add('reveal'); });
-    // Stagger siblings inside the same parent (cards in a grid, steps, FAQ items).
+  // Show each section once. Keyboard focus must never land on hidden content.
+  var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var fine = window.matchMedia('(hover:hover) and (pointer:fine)');
+  var nav = $('.nav');
+  var panel = $('.blob-panel');
+  var revealObserver;
+  function show(el) {
+    if (revealObserver) revealObserver.unobserve(el);
+    el.classList.add('inview');
+    if (el === panel) el.classList.add('words-in');
+    function finish() {
+      el.classList.remove('reveal', 'inview');
+      el.style.removeProperty('--reveal-delay');
+    }
+    if (motion.matches || el.matches(':focus-within')) finish();
+    else setTimeout(finish, 1050);
+  }
+  if (!motion.matches && 'IntersectionObserver' in window) {
+    revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting || entry.boundingClientRect.bottom < 0) show(entry.target);
+      });
+    }, { rootMargin: '0px 0px 7% 0px' });
     var counters = new Map();
-    revealEls.forEach(function (el) {
-      var idx = counters.get(el.parentElement) || 0;
-      counters.set(el.parentElement, idx + 1);
-      el.style.setProperty('--reveal-delay', Math.min(idx * 90, 450) + 'ms');
-      el.dataset.revealDelay = String(Math.min(idx * 90, 450));
+    all('[data-reveal]').forEach(function (el) {
+      var index = counters.get(el.parentElement) || 0;
+      counters.set(el.parentElement, index + 1);
+      var delay = Math.min(index, 4) * (window.innerWidth > 900 ? 65 : 30);
+      el.style.setProperty('--reveal-delay', delay + 'ms');
+      el.classList.add('reveal');
+      revealObserver.observe(el);
     });
-    function show(el) {
-      el.classList.add('inview');
-      if (el.classList.contains('blob-panel')) el.classList.add('words-in');
-      var delay = parseInt(el.dataset.revealDelay || '0', 10);
-      window.setTimeout(function () {
-        el.classList.remove('reveal', 'inview');
-        el.style.removeProperty('--reveal-delay');
-      }, 1000 + delay);
-    }
-    if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) { show(entry.target); io.unobserve(entry.target); }
-        });
-      }, { threshold: 0.15, rootMargin: '0px 0px 15% 0px' });
-      revealEls.forEach(function (el) { io.observe(el); });
-    } else {
-      revealEls.forEach(show);
-    }
-
-    var finePointer = !!(window.matchMedia && window.matchMedia('(pointer:fine)').matches);
-    var pxEls = (finePointer ? all('[data-parallax]') : []).map(function (el) {
-      return { el: el, img: el.querySelector('img'), speed: parseFloat(el.getAttribute('data-parallax')) || 0.06 };
+    document.addEventListener('focusin', function (e) {
+      var section = e.target.closest('.reveal');
+      if (section) show(section);
     });
-    var navEl = $('.nav');
-    var ticking = false;
-    function onScrollFrame() {
-      ticking = false;
-      var vh = window.innerHeight;
-      pxEls.forEach(function (item) {
-        if (!item.img) return;
-        var rect = item.el.getBoundingClientRect();
-        if (rect.bottom < 0 || rect.top > vh) return;
-        var delta = (rect.top + rect.height / 2) - vh / 2;
-        var y = Math.round(-delta * item.speed);
-        item.img.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0) scale(1.08)';
-      });
-      if (navEl) navEl.classList.toggle('scrolled', window.scrollY > 24);
-      // Fast scrolls/jumps can skip a section entirely: anything already
-      // above the viewport must be visible, not stuck at opacity 0.
-      revealEls.forEach(function (el) {
-        if (!el.classList.contains('inview') && el.getBoundingClientRect().bottom < 0) show(el);
-      });
-    }
-    function requestScrollFrame() {
-      if (!ticking) { ticking = true; window.requestAnimationFrame(onScrollFrame); }
-    }
-    window.addEventListener('scroll', requestScrollFrame, { passive: true });
-    onScrollFrame();
+  } else panel.classList.add('words-in');
 
-    // Statement: reveal word by word; re-split after a language switch.
-    var statementEl = $('.blob-panel p');
-    function splitWords() {
-      if (!statementEl) return;
-      var words = statementEl.textContent.trim().split(/\s+/).filter(Boolean);
-      statementEl.innerHTML = words.map(function (w, i) {
-        return '<span class="w" style="transition-delay:' + Math.min(i * 45, 630) + 'ms">' + w + '</span>';
-      }).join(' ');
-      var panel = statementEl.closest('.blob-panel');
-      if (panel && panel.classList.contains('inview')) panel.classList.add('words-in');
+  var layers = all('[data-parallax]').map(function (el) {
+    return { el: el, img: el.querySelector('img'), speed: Number(el.dataset.parallax) };
+  });
+  var links = all('.menu a[href^="#"]:not(.btn)').map(function (a) {
+    return { link: a, section: document.getElementById(a.hash.slice(1)) };
+  }).filter(function (item) { return item.section; });
+  var active;
+  var pending = false;
+  function frame() {
+    pending = false;
+    var height = window.innerHeight;
+    var current = null;
+    var top = -Infinity;
+    links.forEach(function (item) {
+      var y = item.section.getBoundingClientRect().top;
+      if (y <= height * .4 && y > top) { top = y; current = item.link; }
+    });
+    var offsets = layers.map(function (layer) {
+      if (!fine.matches || motion.matches) return '';
+      var r = layer.el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > height) return null;
+      // Stay within the image's 4% overscan even on tall screens.
+      var limit = r.height * .039;
+      var dy = (height / 2 - r.top - r.height / 2) * layer.speed;
+      return 'translate3d(0,' + Math.max(-limit, Math.min(limit, dy)).toFixed(2) + 'px,0) scale(1.08)';
+    });
+    nav.classList.toggle('scrolled', window.scrollY > 24);
+    if (active !== current) {
+      if (active) { active.classList.remove('active'); active.removeAttribute('aria-current'); }
+      if (current) { current.classList.add('active'); current.setAttribute('aria-current', 'location'); }
+      active = current;
     }
-    // Rotating statement: a phrase per day (or per load) instead of one fixed line.
+    layers.forEach(function (layer, i) {
+      if (offsets[i] !== null && offsets[i] !== layer.last) {
+        layer.img.style.transform = layer.last = offsets[i];
+      }
+    });
+  }
+  function queueFrame() {
+    if (!pending) { pending = true; requestAnimationFrame(frame); }
+  }
+  window.addEventListener('scroll', queueFrame, { passive: true });
+  window.addEventListener('resize', queueFrame);
+  document.addEventListener('langchange', queueFrame);
+  frame();
+
+  var statementEl = $('.blob-panel p');
     var STATEMENT_PHRASES = {
       ru: [
         'Помогаю находить опоры внутри себя и постепенно выстраивать жизнь, в которой вам будет легче дышать.',
@@ -175,162 +188,121 @@
         'Буду рядом, чтобы разложить сложное по частям и выдохнуть.'
       ],
       en: [
-        'I help you find inner anchors and gradually build a life where you can breathe easier.',
-        'I offer space to hear yourself and move at your own pace.',
-        'Together we will unpack what holds your breath and find the anchors already within you.',
-        'I do not rush to ready answers: first understand you, then move forward together.',
-        'I will help you regain a sense of anchors and confidence in your own steps.',
-        'I will be here to break the complex down into parts and let you exhale.'
+        'Together we can find what helps you feel steady and build a life with room to breathe.',
+        'Here you can listen to yourself and move at your own pace.',
+        'We can talk through what weighs on you and find the strengths you already have.',
+        'I take time to understand you before we decide together where to start.',
+        'I’ll help you regain your footing and feel more confident in your decisions.',
+        'When everything feels tangled, we can take it one piece at a time.'
       ]
     };
-    var ROTATE_MODE = 'daily'; // 'daily' = one phrase per calendar day; 'reload' = random on each load
-    function statementPool() { return STATEMENT_PHRASES[document.documentElement.lang === 'en' ? 'en' : 'ru']; }
-    function statementIndex() {
-      var pool = statementPool();
-      if (ROTATE_MODE === 'reload') return Math.floor(Math.random() * pool.length);
-      var d = new Date();
-      var day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
-      return day % pool.length;
-    }
-    function dayKey() {
-      var d = new Date();
-      return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-    }
-    function renderStatement(phrase, animateWords) {
-      if (!statementEl) return;
-      statementEl.textContent = phrase;
-      if (animateWords) splitWords();
-    }
-    function applyStatement(animateWords) {
-      if (!statementEl) return;
-      renderStatement(statementPool()[statementIndex()], animateWords);
-    }
-    applyStatement(true);
-    document.addEventListener('langchange', function () { applyStatement(false); });
-    if (ROTATE_MODE === 'daily') {
-      var lastDay = dayKey();
-      window.setInterval(function () {
-        if (dayKey() !== lastDay) { lastDay = dayKey(); applyStatement(false); }
-      }, 30000);
-    }
 
-    // Language wave: headings/leads reassemble word by word on language change.
-    document.addEventListener('langchange', function () {
-      all('h1,h2,h3,.sub,.hero-copy p').forEach(function (he) {
-        if (!he || he.children.length || !he.textContent.trim()) return;
-        var words = he.textContent.trim().split(/\s+/).filter(Boolean);
-        he.textContent = '';
-        words.forEach(function (w, i) {
-          var s = document.createElement('span');
-          s.className = 'w';
-          s.textContent = w;
-          s.style.transitionDelay = Math.min(i * 35, 700) + 'ms';
-          he.appendChild(s);
-          he.appendChild(document.createTextNode(' '));
-        });
-        window.requestAnimationFrame(function () {
-          window.requestAnimationFrame(function () { he.classList.add('words-in'); });
-        });
-        window.setTimeout(function () {
-          he.textContent = words.join(' ');
-          he.classList.remove('words-in');
-        }, 1600);
-      });
+  function language() { return document.documentElement.lang === 'en' ? 'en' : 'ru'; }
+  function dailyPhrase() {
+    var today = new Date();
+    var day = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 86400000;
+    var pool = STATEMENT_PHRASES[language()];
+    var phrase = pool[day % pool.length];
+    if (statementEl.textContent === phrase) return;
+    statementEl.textContent = phrase;
+    if (motion.matches || panel.classList.contains('words-in')) return;
+    statementEl.textContent = '';
+    phrase.split(' ').forEach(function (word, i) {
+      var span = document.createElement('span');
+      span.textContent = word;
+      span.className = 'w';
+      span.style.transitionDelay = Math.min(i * 32, 440) + 'ms';
+      if (i) statementEl.append(' ');
+      statementEl.append(span);
     });
-
-    // FAQ: animate open/close height instead of the native jump.
-    all('details').forEach(function (d) {
-      var sum = d.querySelector('summary');
-      if (!sum) return;
-      sum.addEventListener('click', function (e) {
-        e.preventDefault();
-        if (d.open) {
-          d.style.height = d.offsetHeight + 'px';
-          d.style.overflow = 'hidden';
-          window.requestAnimationFrame(function () {
-            d.style.transition = 'height .35s var(--ease)';
-            d.style.height = sum.offsetHeight + 'px';
-            window.setTimeout(function () {
-              d.open = false;
-              d.style.height = ''; d.style.overflow = ''; d.style.transition = '';
-            }, 380);
-          });
-        } else {
-          d.open = true;
-          var target = d.offsetHeight;
-          d.style.height = sum.offsetHeight + 'px';
-          d.style.overflow = 'hidden';
-          window.requestAnimationFrame(function () {
-            d.style.transition = 'height .45s var(--ease)';
-            d.style.height = target + 'px';
-            window.setTimeout(function () {
-              d.style.height = ''; d.style.overflow = ''; d.style.transition = '';
-            }, 480);
-          });
-        }
-      });
-    });
-
-    // Portrait tilt (fine pointers only) + strip phrase rotation.
-    var tiltEl = $('.blob-c');
-    if (tiltEl && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
-      tiltEl.addEventListener('mousemove', function (e) {
-        var r = tiltEl.getBoundingClientRect();
-        var x = (e.clientX - r.left) / r.width - 0.5;
-        var y = (e.clientY - r.top) / r.height - 0.5;
-        tiltEl.style.transform = 'perspective(900px) rotateY(' + (x * 6).toFixed(2) + 'deg) rotateX(' + (-y * 6).toFixed(2) + 'deg)';
-      });
-      tiltEl.addEventListener('mouseleave', function () { tiltEl.style.transform = ''; });
-    }
-
-    var stripEl = $('.strip');
-    if (stripEl) {
-      var PHRASES = {
-        ru: ['Без оценок.', 'Без спешки.', 'В вашем темпе.'],
-        en: ['No judgement.', 'No rush.', 'At your pace.']
-      };
-      var stripIdx = 0;
-      function currentPhrases() { return PHRASES[document.documentElement.lang === 'en' ? 'en' : 'ru']; }
-      stripEl.textContent = currentPhrases()[0];
-      window.setInterval(function () {
-        stripIdx = (stripIdx + 1) % currentPhrases().length;
-        stripEl.textContent = currentPhrases()[stripIdx];
-      }, 3400);
-      document.addEventListener('langchange', function () {
-        stripIdx = 0;
-        stripEl.textContent = currentPhrases()[0];
-      });
-    }
   }
+  dailyPhrase();
 
-  // Scrollspy: highlight the nav link of the section currently in view.
-  var spyLinks = {};
-  all('.menu a[href^="#"]:not(.btn)').forEach(function (a) {
-    var id = a.getAttribute('href').slice(1);
-    if (id && document.getElementById(id)) spyLinks[id] = a;
+  // Let the browser handle disclosure semantics. Reverse a running animation
+  // from its current height so rapid clicks never leave a clipped answer.
+  all('details').forEach(function (details) {
+    var summary = $('summary', details);
+    var animation;
+    var expanding;
+    function finish() {
+      details.open = expanding;
+      details.style.overflow = '';
+      animation = null;
+      queueFrame();
+    }
+    summary.addEventListener('click', function (event) {
+      if (motion.matches || !details.animate) return;
+      event.preventDefault();
+      var start = details.getBoundingClientRect().height;
+      expanding = animation ? !expanding : !details.open;
+      if (animation) animation.cancel();
+      details.open = expanding;
+      var end = details.getBoundingClientRect().height;
+      details.open = true;
+      details.style.overflow = 'hidden';
+      animation = details.animate([{height:start+'px'}, {height:end+'px'}],
+        {duration: expanding ? 340 : 240, easing:'cubic-bezier(.2,.7,.2,1)'});
+      animation.onfinish = finish;
+    });
   });
-  function setActiveSection(id) {
-    Object.keys(spyLinks).forEach(function (k) {
-      spyLinks[k].classList.toggle('active', k === id);
-    });
+
+  var portrait = $('.blob-c');
+  portrait.addEventListener('pointermove', function (event) {
+    if (motion.matches || !fine.matches) return;
+    var rect = portrait.getBoundingClientRect();
+    var x = (event.clientX - rect.left) / rect.width - .5;
+    var y = (event.clientY - rect.top) / rect.height - .5;
+    portrait.style.transform = 'perspective(900px) rotateY(' + x * 5 + 'deg) rotateX(' + -y * 5 + 'deg)';
+  });
+  portrait.addEventListener('pointerleave', function () { portrait.style.transform = ''; });
+
+  var strip = $('.strip');
+  var phrase = $('span', strip);
+  var phrases = {
+    ru: ['Без оценок.', 'Без спешки.', 'В вашем темпе.'],
+    en: ['No judgement.', 'No rush.', 'At your pace.']
+  };
+  var index = 0;
+  var visible = false;
+  var timer;
+  function syncStrip() {
+    clearTimeout(timer);
+    strip.classList.remove('hide');
+    var list = phrases[language()];
+    phrase.textContent = motion.matches ? list.join(' ') : list[index];
+    if (motion.matches || document.hidden || !visible) return;
+    timer = setTimeout(function () {
+      strip.classList.add('hide');
+      timer = setTimeout(function () {
+        index = (index + 1) % list.length;
+        syncStrip();
+      }, 310);
+    }, 3200);
   }
-  var spySections = Object.keys(spyLinks).map(function (id) { return document.getElementById(id); }).filter(Boolean);
-  function updateSpy() {
-    var line = window.scrollY + window.innerHeight * 0.4;
-    var current = null;
-    var best = -1;
-    spySections.forEach(function (s) {
-      if (s.offsetTop <= line && s.offsetTop >= best) { best = s.offsetTop; current = s.id; }
-    });
-    setActiveSection(current);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      syncStrip();
+    }).observe(strip);
   }
-  if (spySections.length) {
-    var spyTicking = false;
-    window.addEventListener('scroll', function () {
-      if (spyTicking) return;
-      spyTicking = true;
-      window.requestAnimationFrame(function () { spyTicking = false; updateSpy(); });
-    }, { passive: true });
-    updateSpy();
-  }
+  syncStrip();
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) dailyPhrase();
+    syncStrip();
+  });
+  document.addEventListener('langchange', function () {
+    index = 0;
+    syncStrip();
+    dailyPhrase();
+    if (!motion.matches) {
+      all('h1,h2,.hero-copy .lead').forEach(function (el) {
+        if (el.animate) el.animate([{opacity:.55}, {opacity:1}], {duration:240});
+      });
+    }
+  });
+  motion.addEventListener('change', function () {
+    if (motion.matches) all('.reveal').forEach(show);
+    syncStrip();
+    queueFrame();
+  });
 })();

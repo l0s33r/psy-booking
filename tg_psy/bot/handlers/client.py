@@ -1,6 +1,7 @@
 """Client-facing handlers."""
 
 import asyncio
+import html
 import logging
 from datetime import datetime
 
@@ -15,7 +16,7 @@ from aiogram.types import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from bot import channel_flow, config, db, keyboards, payment, privacy
+from bot import channel_flow, config, db, ics, keyboards, payment, privacy
 from bot.config import ADMIN_IDS, BOT_RETENTION_DAYS, CONSENT_VERSION, DAYS_AHEAD, DB_PATH, TELEGRAM_BOT_URL
 from bot.handlers import safe_send, safe_send_many, user_link
 from bot.slots import format_date_label, get_free_slots, is_slot_free, upcoming_dates
@@ -229,7 +230,7 @@ async def cmd_start(message: Message, state: FSMContext) -> None:
         )
         return
 
-    await message.answer(WELCOME_TEXT, reply_markup=welcome_keyboard())
+    await message.answer(WELCOME_TEXT, reply_markup=keyboards.main_menu_keyboard())
     await _require_consent_message(message)
 
 
@@ -833,7 +834,9 @@ async def confirm_reschedule(callback: CallbackQuery, bot: Bot) -> None:
     )
     await callback.answer("Запись перенесена")
 
-    await _send_booking_ics(bot, user.id, new_id)
+    updated = db.get_booking_full(DB_PATH, new_id)
+    if updated and updated["payment_state"] in {"awaiting_final", "final_submitted", "paid"}:
+        await ics.send_booking_ics(bot, user.id, updated, caption="Новое время консультации")
 
     await safe_send_many(
         bot,
@@ -1017,7 +1020,7 @@ async def payment_photo(message: Message, bot: Bot) -> None:
     stage_label = "Предоплата" if booking.get("payment_state") == "awaiting_prepay" else "Остаток оплаты"
     caption = (
         "💳 <b>Скриншот оплаты</b>\n\n"
-        f"Клиент: {message.from_user.full_name}\n"
+        f"Клиент: {html.escape(message.from_user.full_name)}\n"
         f"Запись #{booking['id']}, {format_date_label(booking['date'])} {booking['time']} (по Москве)\n"
         f"Этап: {stage_label}\n"
         f"Сумма: {booking.get('payment_prepay_amount') or 0} ₽\n"

@@ -3,9 +3,9 @@ Description=Psychologist booking bot (Telegram + website sync)
 After=network-online.target
 Wants=network-online.target
 [Service]
-User=CHANGE_ME
-WorkingDirectory=/var/www/CHANGE_ME/tg_psy
-ExecStart=/var/www/CHANGE_ME/tg_psy/.venv/bin/python -m bot.main
+User=www-data
+WorkingDirectory=/var/www/psychologist_site/tg_psy
+ExecStart=/var/www/psychologist_site/tg_psy/.venv/bin/python -m bot.main
 Restart=always
 RestartSec=5
 NoNewPrivileges=true

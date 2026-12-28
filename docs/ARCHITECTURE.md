@@ -24,19 +24,22 @@ service, queues, or API deployment.
 3. `availability.php` reads working windows for the next `days_ahead` days and active
    bookings, splits windows into `slot_minutes` slots, and excludes past times
    according to `min_lead_minutes`.
-4. Response: `{rev, serverTime, days: {date: [{t, free}]}}` — no names or contact details.
-5. The browser compares `rev` with the current value and discards outdated responses:
-   races between tabs and lagging responses cannot display stale slots.
-6. As long as the tab is visible and the booking section is on screen, the calendar
-   refreshes periodically (8-second interval, exponential backoff up to 30 seconds
-   on errors). If refreshes consistently fail, slot selection is disabled with an explanation.
+4. The response includes the revision, server time, time zone, daily starts and a
+   separate list of starts that fit an 80-minute session. It contains no client details.
+5. The browser rejects malformed responses and older revisions. If a refresh removes
+   the selection, the site explains the conflict and hides the booking link.
+6. The visible page polls every 20 seconds while the first screen or calendar is
+   in or near the viewport. Errors increase the delay to at most 60 seconds.
+   After 45 seconds without a successful response, selection is disabled until
+   a refresh succeeds. Returning to the tab also triggers a refresh.
 
 ## Client books an appointment
 
 Website booking is intentionally disabled: `POST /api/book.php` returns `410 booking_moved`.
 The visitor selects a slot in the public calendar and confirms the booking in their bot:
 
-1. The site displays channel buttons from `GET /api/links.php` (unconfigured channels are hidden).
+1. The calendar combines the Telegram URL from `GET /api/links.php` with the date,
+   time and session type. The start parameter contains no client identity.
 2. Within the bot, the client follows a shared flow: date → time → consent → confirmation.
    Telegram uses aiogram handlers, while VK and MAX use the shared `channel_flow` engine.
 3. After consent, the bot starts a SQLite transaction using `BEGIN IMMEDIATE`.
@@ -177,6 +180,7 @@ Existing data is not deleted, allowing bots to be upgraded safely on a live data
 | `test_privacy.py` | personal data retention and erasure |
 | `test_migrations.py` / `test_main.py` / `test_deep_link.py` | schema migrations, entry point, deep links |
 
-There are 119 tests in total. PHP endpoints (availability/links/health) are checked with
-`php -l` in CI; functional slot and availability logic is covered by `bot/web.py`
-as the reference implementation.
+The release checks compare PHP and Python against common slot fixtures and run
+HTTP and Chromium tests on an isolated schedule. The handoff test uses the real
+Telegram handlers and SQLite transactions with a simulated messaging transport.
+See the [verification commands](../README.md#build-and-verify-a-release).

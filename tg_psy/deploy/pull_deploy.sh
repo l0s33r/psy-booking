@@ -3,7 +3,7 @@
 #
 # Runs on the server (cron). If the source checkout is ahead of the last
 # deployed revision, it:
-#   1. backups the SQLite DB,
+#   1. backs up the SQLite DB,
 #   2. copies the repo's tg_psy/ (bot), app/ and site/ over the live dirs
 #      (overwrite-only: runtime files .env, bookings.db, .venv, spool, logs,
 #      bot.pid/lock are not in git and are preserved),
@@ -22,7 +22,7 @@ LIVE_APP="${LIVE_APP:-/var/www/u3579369/data/www/app}"
 LIVE_SITE="${LIVE_SITE:-/var/www/u3579369/data/www/juliaturbasova.ru}"
 VENV_PY="$LIVE_TG/.venv/bin/python"
 MARKER="$LIVE_TG/.deploy_rev"
-LOCK="/tmp/psy_auto_deploy.lock"
+LOCK="$LIVE_TG/.deploy.lock"
 HEALTH_URL="${HEALTH_URL:-https://juliaturbasova.ru/api/health.php}"
 
 log() { echo "[$(date -Is)] $*"; }
@@ -37,6 +37,8 @@ trap cleanup EXIT
 
 if [ -n "${REPO_DIR:-}" ] && [ -d "$REPO_DIR/.git" ]; then
   SRC="$REPO_DIR"
+  test "$(git -C "$SRC" branch --show-current)" = "$BRANCH"
+  test -z "$(git -C "$SRC" status --porcelain --untracked-files=no)"
 else
   git clone -q --depth 1 -b "$BRANCH" "$REPO_URL" "$TMP/repo" \
     || { log "ERROR: git clone failed"; exit 1; }
@@ -48,42 +50,42 @@ OLD="$(cat "$MARKER" 2>/dev/null || echo "")"
 if [ "$SRC_HEAD" = "$OLD" ]; then log "up to date ($SRC_HEAD)"; exit 0; fi
 log "deploying ${OLD:-<none>} -> $SRC_HEAD"
 
-# safety: online backup before touching the live DB
-if [ -f "$LIVE_TG/deploy/backup_db.py" ]; then
-  "$VENV_PY" "$LIVE_TG/deploy/backup_db.py" >>"$LIVE_TG/cron.log" 2>&1 || log "WARN: db backup failed"
+# Stage only tracked runtime files and stop on an incomplete backup.
+for directory in "$LIVE_SITE" "$LIVE_APP" "$LIVE_TG"; do
+  test -d "$directory" && test -w "$directory" || { log "Cannot write $directory"; exit 1; }
+done
+release="$TMP/release"
+bash "$SRC/scripts/build.sh" "$release"
+if [ -f "$LIVE_TG/bookings.db" ]; then
+  "$VENV_PY" "$LIVE_TG/deploy/backup_db.py" >>"$LIVE_TG/cron.log" 2>&1 ||
+    { log "Backup failed, aborting"; exit 1; }
 fi
+"$VENV_PY" -m pip install -q -r "$release/tg_psy/requirements.txt"
+cp -a "$release/tg_psy/." "$LIVE_TG/"
+mkdir -p "$LIVE_APP/data"
+cp "$release/app/bootstrap.php" "$LIVE_APP/bootstrap.php"
+cp -a "$release/site/." "$LIVE_SITE/"
 
-# overwrite-only sync: runtime files are not in git, so they survive
-# tg_psy (the bot) is mandatory; app/site are stateless PHP (best effort)
-cp -a "$SRC/tg_psy/." "$LIVE_TG/" || { log "ERROR: tg_psy sync failed"; exit 1; }
-if [ -w "$LIVE_APP" ]; then
-  cp -a "$SRC/app/." "$LIVE_APP/" && log "synced $LIVE_APP"
-else
-  log "WARN: $LIVE_APP not writable, skipping app"
-fi
-if [ -w "$LIVE_SITE" ]; then
-  cp -a "$SRC/site/." "$LIVE_SITE/" && log "synced $LIVE_SITE"
-else
-  log "WARN: $LIVE_SITE not writable, skipping site"
-fi
-
-# dependencies
-"$VENV_PY" -m pip install -q -r "$LIVE_TG/requirements.txt" \
-  || { log "ERROR: pip install failed"; exit 1; }
-
-# restart bot (same invocation the watchdog uses)
-pkill -f "python -m bot.main" 2>/dev/null || true
-sleep 2
+# Stop only the worker that owns this installation's lock.
 cd "$LIVE_TG"
+if ! flock -n bot.lock true; then
+  pid=$(cat bot.lock)
+  [[ "$pid" =~ ^[1-9][0-9]+$ ]] && [[ /proc/$pid/cwd -ef . ]] ||
+    { log "Unexpected bot PID or working directory"; exit 1; }
+  kill -TERM "$pid"
+  flock -w 25 bot.lock true || { log "Bot did not stop"; exit 1; }
+fi
 # 9>&- : do not leak the lock fd into the long-running bot, otherwise the
 # lock would stay held by the bot and every later cron run would skip.
 DB_PATH="$LIVE_TG/bookings.db" nohup "$VENV_PY" -m bot.main >>"$LIVE_TG/bot.stdout" 2>&1 9>&- &
 
-# wait for health
+new_pid=$!
+# Wait for a heartbeat from the new process.
 ok=0
 for _ in $(seq 1 45); do
-  if curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null \
-      | "$VENV_PY" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("db") and d.get("bot",{}).get("ok") else 1)' 2>/dev/null; then
+  kill -0 "$new_pid" || { log "New bot exited"; exit 1; }
+  if [ "$(cat bot.lock 2>/dev/null || true)" = "$new_pid" ] && curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null \
+      | "$VENV_PY" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("db") and d.get("bot",{}).get("ok") and d["bot"]["loop_age_s"] < 10 else 1)' 2>/dev/null; then
     ok=1; break
   fi
   sleep 1

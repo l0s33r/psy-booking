@@ -29,11 +29,12 @@
 <link rel="icon" href="images/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="preload" as="image" href="images/meadow-hero-1200.webp" imagesrcset="images/meadow-hero-750.webp 750w, images/meadow-hero-1200.webp 1200w, images/meadow-hero.webp 1920w" imagesizes="(min-width: 1440px) 1920px, (min-width: 800px) 1200px, 750px" type="image/webp" fetchpriority="high">
-<link rel="stylesheet" href="css/style.css?v=20261223i">
-<script defer src="js/i18n.js?v=20261218b"></script>
-<script defer src="js/app.js?v=20261223d"></script>
-<script defer src="js/booking.js?v=20261218a"></script>
-<script defer src="js/quiz.js?v=20261218a"></script>
+<link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=meadow2">
+<script defer src="js/i18n.js?v=meadow2"></script>
+<script defer src="js/app.js?v=meadow2"></script>
+<script defer src="js/booking.js?v=meadow2"></script>
+<script defer src="js/quiz.js?v=meadow2"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -132,7 +133,7 @@
 <a class="skip" href="#booking" data-i18n="skip">К записи</a>
 
 <header class="nav-wrap">
-  <nav class="glass glass-dark nav" aria-label="Основная навигация">
+  <nav class="glass glass-dark nav" aria-label="Основная навигация" data-i18n-aria="nav_label">
     <a class="brand" href="#top">
       <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
         <g fill="#FFFDF6">
@@ -182,7 +183,7 @@
   </div>
 </section>
 
-<p class="strip" data-i18n="strip">Без оценок. Без спешки. В вашем темпе.</p>
+<p class="strip"><span data-i18n="strip">Без оценок. Без спешки. В вашем темпе.</span></p>
 
 <section id="pricing" class="sec">
   <div class="wrap">
@@ -259,9 +260,9 @@
   <div class="wrap">
     <h2 class="h2" data-reveal data-i18n="steps_title">Как проходит запись</h2>
     <ol class="steps">
-      <li data-reveal><b>1</b><span data-i18n="step1">Выберите дату и время в календаре ниже.</span></li>
-      <li data-reveal><b>2</b><span data-i18n="step2">Подтвердите запись в Telegram-боте и дайте согласие на обработку данных.</span></li>
-      <li data-reveal><b>3</b><span data-i18n="step3">Время закрепляется после подтверждения в боте. За 15 минут до начала бот пришлёт ссылку на видеовстречу. В течение 15 минут после бронирования внесите 50% стоимости и пришлите скриншот в бот. Иначе время освободится. Остаток оплатите после консультации.</span></li>
+      <li data-reveal><b>1</b><span data-i18n="step1">Выберите формат встречи, дату и свободное время в календаре.</span></li>
+      <li data-reveal><b>2</b><span data-i18n="step2">Перейдите в Telegram, дайте согласие на обработку данных и подтвердите время.</span></li>
+      <li data-reveal><b>3</b><span data-i18n="step3">Внесите 50% и пришлите скриншот в бот в течение 15 минут. Остаток оплатите после встречи.</span></li>
     </ol>
   </div>
 </section>
@@ -297,19 +298,36 @@
     <h2 class="h2 on-dark" data-reveal data-i18n="booking_title">Онлайн-запись</h2>
     <p class="sub on-dark" data-reveal data-i18n="booking_subtitle">Выберите свободные дату и время, затем подтвердите запись в Telegram-боте.</p>
     <div class="glass glass-dark panel" data-reveal>
-      <div id="syncBanner" class="banner" role="status" hidden></div>
+      <div id="syncBanner" class="banner" hidden>
+        <span id="syncStatus" role="status"></span>
+        <button class="retry" type="button" id="retry" data-i18n="retry" hidden>Обновить</button>
+      </div>
       <button type="button" id="formatChip" class="format-chip" hidden></button>
       <div class="booking-grid">
         <div class="cal">
-          <div class="cal-head"><button class="icon-btn" id="prevMonth" aria-label="Предыдущий месяц" data-i18n-aria="cal_prev">‹</button><strong id="monthLabel"></strong><button class="icon-btn" id="nextMonth" aria-label="Следующий месяц" data-i18n-aria="cal_next">›</button></div>
+          <div class="cal-head"><button class="icon-btn" id="prevMonth" disabled aria-label="Предыдущий месяц" data-i18n-aria="cal_prev">‹</button><strong id="monthLabel" aria-live="polite"></strong><button class="icon-btn" id="nextMonth" disabled aria-label="Следующий месяц" data-i18n-aria="cal_next">›</button></div>
           <div class="cal-grid" id="calDays"></div>
           <div id="calendar" class="cal-grid"></div>
         </div>
         <div>
-          <p id="slotsTitle" class="slots-title" data-i18n="booking_select_date">Выберите дату, чтобы увидеть доступное время</p>
-          <div id="slots" class="slots" role="group"></div>
+          <p id="slotsTitle" aria-live="polite" class="slots-title" data-i18n="booking_select_date">Выберите дату, чтобы увидеть доступное время</p>
+          <div id="slots" aria-labelledby="slotsTitle" class="slots" role="group"></div>
+          <div id="soon" hidden>
+            <p class="hint" id="soonTitle"></p>
+            <div id="suggestions" role="group" aria-labelledby="soonTitle"></div>
+          </div>
           <div id="channelPick" class="channel-pick" hidden>
-            <p id="selectedInfo" class="selected"></p>
+            <p id="selectedInfo" aria-live="polite" class="selected"></p>
+            <label class="format-choice" id="chooseFormat">
+              <span data-i18n="choose_format">Формат консультации</span>
+              <select id="sessionType" aria-describedby="formatDetails">
+                <option value="" data-i18n="select_format">Выберите формат</option>
+                <option value="diag"></option>
+                <option value="regular"></option>
+                <option value="extended"></option>
+              </select>
+            </label>
+            <p id="formatDetails" class="hint" aria-live="polite" hidden></p>
             <p id="channelNote" class="hint" role="status"></p>
             <div class="bot-links">
               <a id="botTg" class="btn btn-primary" href="https://t.me/juliaturbasovabot" target="_blank" rel="noopener noreferrer" data-i18n="bot_telegram">Записаться через Telegram</a>
