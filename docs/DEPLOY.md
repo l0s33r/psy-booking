@@ -1,44 +1,44 @@
-# Развёртывание
+# Deployment
 
-Инструкция для обычного Linux-хостинга с PHP и Python (подходит и VPS, и shared-хостинг
-с SSH). Пример путей — `/var/www/psychologist_site`; замените на свой каталог.
+Instructions for standard Linux hosting with PHP and Python (either VPS or shared
+hosting with SSH). Example path: `/var/www/psychologist_site`; substitute your own directory.
 
-## 1. Требования
+## 1. Requirements
 
-- PHP 8.0+ с `pdo_sqlite`, `mbstring`, `json`;
+- PHP 8.0+ with `pdo_sqlite`, `mbstring`, `json`;
 - Python 3.11+, `python3-venv`, `pip`;
 - SQLite 3;
-- Apache с `mod_headers`, `mod_expires` (или nginx);
-- HTTPS-сертификат (Let's Encrypt);
-- исходящий доступ к `api.telegram.org` для бота.
+- Apache with `mod_headers`, `mod_expires` (or nginx);
+- HTTPS certificate (Let's Encrypt);
+- outbound access to `api.telegram.org` for the bot.
 
-## 2. Схема каталогов
+## 2. Directory layout
 
 ```
 /var/www/psychologist_site/
-├── site/          ← DocumentRoot, доступен из браузера
-├── app/           ← вне веб-корня: bootstrap.php, .env, data/
-└── tg_psy/        ← вне веб-корня: бот, .venv, bookings.db
+├── site/          ← DocumentRoot, accessible from the browser
+├── app/           ← outside the web root: bootstrap.php, .env, data/
+└── tg_psy/        ← outside the web root: bot, .venv, bookings.db
 ```
 
-Критично: `app/` и `tg_psy/` **не должны** быть доступны по HTTP. Если хостинг позволяет
-держать только один каталог, alternatives: положить приватные каталоги рядом с
-`public_html` (как в примере выше) либо запретить к ним доступ на уровне веб-сервера.
+Critical: `app/` and `tg_psy/` **must not** be accessible over HTTP. If the hosting
+provider allows only one directory, alternatives are to place the private directories
+alongside `public_html` (as above) or deny access to them at the web server level.
 
-`site/api/_boot.php` ищет `bootstrap.php` в `APP_DIR`, затем в `../../app`,
-`../../../app`, `../../../../app` относительно `site/api/`. При нестандартной раскладке
-задайте переменную окружения `APP_DIR` в конфигурации веб-сервера.
+`site/api/_boot.php` searches for `bootstrap.php` in `APP_DIR`, then in `../../app`,
+`../../../app`, and `../../../../app` relative to `site/api/`. For a non-standard layout,
+set the `APP_DIR` environment variable in the web server configuration.
 
-## 3. Установка
+## 3. Installation
 
 ```bash
 sudo mkdir -p /var/www/psychologist_site
 sudo chown -R "$USER":www-data /var/www/psychologist_site
-git clone https://github.com/devilnevecry/psychologist_site.git /var/www/psychologist_site
+git clone https://github.com/l0s33r/psy-booking.git /var/www/psychologist_site
 cd /var/www/psychologist_site
 ```
 
-### Конфигурация
+### Configuration
 
 ```bash
 cp app/.env.example app/.env
@@ -46,27 +46,27 @@ cp tg_psy/.env.example tg_psy/.env
 chmod 600 app/.env tg_psy/.env
 ```
 
-Заполните:
+Fill in:
 
-- `ADMIN_ID` — Telegram ID психолога (в обоих файлах, можно несколько через запятую);
-- `BOT_TOKEN` — токен из @BotFather (`tg_psy/.env`);
-- `DB_PATH` — один и тот же абсолютный путь: `/var/www/psychologist_site/tg_psy/bookings.db`;
+- `ADMIN_ID` — psychologist's Telegram ID (in both files; multiple comma-separated IDs allowed);
+- `BOT_TOKEN` — token from @BotFather (`tg_psy/.env`);
+- `DB_PATH` — the same absolute path in both files: `/var/www/psychologist_site/tg_psy/bookings.db`;
 - `IP_HASH_SECRET` — `openssl rand -hex 32`.
 
-### Бот
+### Bot
 
 ```bash
 cd /var/www/psychologist_site/tg_psy
 python3 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -r requirements.txt   # включает RapidOCR для проверки скриншотов оплаты
-.venv/bin/python -m bot.main   # первый запуск: создаст bookings.db и схему
+.venv/bin/python -m pip install -r requirements.txt   # includes RapidOCR for payment screenshot verification
+.venv/bin/python -m bot.main   # first run creates bookings.db and the schema
 ```
 
-Проверьте, что база появилась и бот отвечает на `/start`. Остановите процесс (`Ctrl+C`)
-перед настройкой службы.
+Check that the database was created and the bot responds to `/start`. Stop the process
+(`Ctrl+C`) before configuring the service.
 
-### Права
+### Permissions
 
 ```bash
 sudo chown -R www-data:www-data /var/www/psychologist_site/tg_psy
@@ -74,15 +74,15 @@ sudo chmod 750 /var/www/psychologist_site/tg_psy
 sudo chmod 640 /var/www/psychologist_site/tg_psy/bookings.db
 ```
 
-Пользователь веб-сервера (`www-data`/`apache`/`nginx`) должен иметь запись в каталог с
-базой — SQLite создаёт рядом файлы `-wal` и `-shm`, а также нужно право на запись в
-`app/data/` для логов:
+The web server user (`www-data`/`apache`/`nginx`) must be able to write to the
+database directory — SQLite creates `-wal` and `-shm` files alongside the database.
+Write access to `app/data/` is also required for logs:
 
 ```bash
 sudo chown -R www-data:www-data /var/www/psychologist_site/app/data
 ```
 
-## 4. Веб-сервер
+## 4. Web server
 
 ### Apache
 
@@ -97,7 +97,7 @@ sudo chown -R www-data:www-data /var/www/psychologist_site/app/data
         Require all granted
     </Directory>
 
-    # приватные каталоги на всякий случай закрыты и на уровне vhost
+    # Also deny private directories at the virtual host level as a precaution
     <DirectoryMatch "/var/www/psychologist_site/(app|tg_psy)">
         Require all denied
     </DirectoryMatch>
@@ -111,8 +111,8 @@ sudo chown -R www-data:www-data /var/www/psychologist_site/app/data
 </VirtualHost>
 ```
 
-`site/.htaccess` уже задаёт заголовки безопасности, кеширование статики, запрет
-индексации каталогов и доступа к `.env`, `*.db`, `*.log`, `*.py`, `*.sh`.
+`site/.htaccess` already configures security headers, static asset caching, disabling
+directory indexing, and denial of access to `.env`, `*.db`, `*.log`, `*.py`, `*.sh`.
 
 ### nginx + php-fpm
 
@@ -126,7 +126,7 @@ server {
     ssl_certificate     /etc/letsencrypt/live/juliaturbasova.ru/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/juliaturbasova.ru/privkey.pem;
 
-    # те же правила, что в .htaccess
+    # Same rules as in .htaccess
     location ~ /\. { deny all; }
     location ~* \.(sqlite|db|env|log|sql|py|sh|md|bak)$ { deny all; }
 
@@ -150,12 +150,12 @@ server {
 }
 ```
 
-## 5. Автозапуск бота
+## 5. Automatic bot startup
 
-### systemd (рекомендуется)
+### systemd (recommended)
 
-Отредактируйте `tg_psy/deploy/julia-bot.service`: укажите `User` и `WorkingDirectory`,
-затем:
+Edit `tg_psy/deploy/julia-bot.service` to specify `User` and `WorkingDirectory`,
+then:
 
 ```bash
 sudo cp tg_psy/deploy/julia-bot.service /etc/systemd/system/
@@ -165,9 +165,9 @@ sudo systemctl status julia-bot
 journalctl -u julia-bot -f
 ```
 
-`WorkingDirectory` обязателен: `python-dotenv` ищет `.env` в текущем каталоге.
+`WorkingDirectory` is mandatory: `python-dotenv` searches for `.env` in the current directory.
 
-### cron + watchdog (без systemd)
+### cron + watchdog (without systemd)
 
 ```bash
 chmod +x /var/www/psychologist_site/tg_psy/deploy/watchdog.sh
@@ -177,10 +177,10 @@ chmod +x /var/www/psychologist_site/tg_psy/deploy/watchdog.sh
 * * * * * /var/www/psychologist_site/tg_psy/deploy/watchdog.sh
 ```
 
-Скрипт запускает бота, если тот не работает, и перезапускает, если «пульс»
-(`meta.hb_work`) старше 180 секунд. Логи: `tg_psy/bot.stdout`, `tg_psy/watchdog.log`.
+The script starts the bot if it is not running and restarts it if the heartbeat
+(`meta.hb_work`) is more than 180 seconds old. Logs: `tg_psy/bot.stdout`, `tg_psy/watchdog.log`.
 
-## 6. Проверка после установки
+## 6. Post-installation verification
 
 ```bash
 curl -s https://juliaturbasova.ru/api/health.php | python3 -m json.tool
@@ -188,43 +188,43 @@ curl -s "https://juliaturbasova.ru/api/health.php?strict=1" -o /dev/null -w '%{h
 curl -s https://juliaturbasova.ru/api/availability.php | head -c 300
 ```
 
-Ожидаемо: `db: true`, `bot.ok: true`, `outbox.pending: 0`, код `200` в strict-режиме.
+Expected: `db: true`, `bot.ok: true`, `outbox.pending: 0`, and status code `200` in strict mode.
 
-Мониторинг uptime можно повесить на `?strict=1`: он отвечает `503`, если бот не
-обновлял пульс более 120 секунд или Telegram недоступен дольше 5 минут.
+Uptime monitoring can use `?strict=1`: it returns `503` if the bot has not refreshed its
+heartbeat for more than 120 seconds or Telegram has been unavailable for over five minutes.
 
-## 7. Резервные копии
+## 7. Backups
 
-SQLite в режиме WAL нельзя копировать обычным `cp` на работающей базе. Используйте
-онлайн-бэкап:
+A live SQLite database in WAL mode cannot be copied with standard `cp`. Use
+an online backup:
 
 ```bash
 sqlite3 /var/www/psychologist_site/tg_psy/bookings.db \
   ".backup '/var/backups/psy/bookings-$(date +%F).db'"
 ```
 
-Cron-пример (ежедневно в 3:00, хранение 14 дней):
+Example cron job (daily at 03:00, 14-day retention):
 
 ```cron
 0 3 * * * sqlite3 /var/www/psychologist_site/tg_psy/bookings.db ".backup '/var/backups/psy/bookings-$(date +\%F).db'" && find /var/backups/psy -name 'bookings-*.db' -mtime +14 -delete
 ```
 
-Копируйте также `app/.env` и `tg_psy/.env` в защищённое место.
+Also copy `app/.env` and `tg_psy/.env` to a protected location.
 
-### Автобэкап и ротация логов (`tg_psy/deploy/backup_db.py`)
+### Automatic backup and log rotation (`tg_psy/deploy/backup_db.py`)
 
-`backup_db.py` ежедневно делает онлайн-бэкап БД через sqlite backup API в
-`<корень аккаунта>/psy-backups/bookings-YYYY-MM-DD.db`, проверяет целостность
-(`PRAGMA integrity_check`), удаляет бэкапы старше 14 дней и ротирует
-`tg_psy/bot.stdout` (copy-truncate — watchdog держит файл открытым) и
-`tg_psy/cron.log` при размере больше 20 МБ, оставляя копии `.1/.2/.3`.
-Скрипт печатает только короткие итоги, при ошибке завершается с кодом 1.
+`backup_db.py` makes a daily online database backup through the SQLite backup API in
+`<account root>/psy-backups/bookings-YYYY-MM-DD.db`, checks integrity
+(`PRAGMA integrity_check`), removes backups older than 14 days, and rotates
+`tg_psy/bot.stdout` (copy-truncate — watchdog keeps the file open) and
+`tg_psy/cron.log` once greater than 20 MB, retaining `.1/.2/.3` copies.
+The script prints a short summary and exits with code 1 on failure.
 
 ```cron
 30 3 * * * cd ~/www/tg_psy && .venv/bin/python deploy/backup_db.py >> ~/psy-backups/backup.log 2>&1
 ```
 
-## 8. Обновление
+## 8. Updating
 
 ```bash
 cd /var/www/psychologist_site
@@ -233,36 +233,36 @@ sudo -u www-data tg_psy/.venv/bin/pip install -r tg_psy/requirements.txt
 sudo systemctl restart julia-bot
 ```
 
-Схема мигрирует автоматически при старте бота (только добавление колонок и индексов).
-После обновления проверьте `/api/health.php`. Если менялись формулировки согласия —
-поднимите `CONSENT_VERSION` в `app/bootstrap.php`, `tg_psy/bot/config.py` и в документах
+The schema migrates automatically when the bot starts (only column and index additions).
+After updating, check `/api/health.php`. If consent wording changes, increment
+`CONSENT_VERSION` in `app/bootstrap.php`, `tg_psy/bot/config.py`, and documents in
 `site/docs/`.
 
-Откат: `git checkout <previous-tag-or-commit>` и повторный рестарт.
+Rollback: `git checkout <previous-tag-or-commit>` and restart again.
 
-## 9. Диагностика
+## 9. Troubleshooting
 
-| Симптом | Причина и решение |
+| Symptom | Cause and resolution |
 | --- | --- |
-| API отвечает `{"error":"misconfigured"}` | `bootstrap.php` не найден: проверьте раскладку каталогов или задайте `APP_DIR` |
-| `availability_error PDOException` в `app/data/app.log` | нет прав на каталог с `bookings.db` или неверный `DB_PATH` |
-| `503 unavailable` при записи | база заблокирована/недоступна; смотрите лог и права |
-| `nohup: ... Permission denied` в `bot.stdout` | `.venv` создан другим пользователем; пересоздайте venv под нужным пользователем |
-| Бот молчит, `bot.ok=false` | процесс не запущен либо упал: `systemctl status` / `watchdog.log` |
-| `TelegramConflictError` / 409 | запущено два экземпляра: остановите лишний, `bot.lock` держит только один |
-| Записи с сайта есть, уведомлений нет | `outbox.pending > 0`: проверьте доступ бота к Telegram и `last_error` |
-| На сайте нет слотов | не заданы рабочие окна в `/admin` либо `min_lead_minutes` съедает сегодняшние часы |
+| API returns `{"error":"misconfigured"}` | `bootstrap.php` was not found: check directory layout or set `APP_DIR` |
+| `availability_error PDOException` in `app/data/app.log` | Missing permissions for the directory containing `bookings.db` or incorrect `DB_PATH` |
+| `503 unavailable` during booking | Database locked/unavailable; check logs and permissions |
+| `nohup: ... Permission denied` in `bot.stdout` | Another user created `.venv`; recreate it under the intended user |
+| Bot silent, `bot.ok=false` | Process not started or crashed: check `systemctl status` / `watchdog.log` |
+| `TelegramConflictError` / 409 | Two instances are running: stop the extra instance, `bot.lock` allows only one |
+| Website bookings exist, notifications missing | `outbox.pending > 0`: check bot connectivity to Telegram and `last_error` |
+| Website has no slots | No working windows in `/admin`, or `min_lead_minutes` excludes today's remaining hours |
 
-Логи: `journalctl -u julia-bot`, `tg_psy/bot.stdout`, `tg_psy/watchdog.log`,
-`app/data/app.log` (без персональных данных).
+Logs: `journalctl -u julia-bot`, `tg_psy/bot.stdout`, `tg_psy/watchdog.log`,
+`app/data/app.log` (no personal data).
 
-## 10. Чек-лист безопасности
+## 10. Security checklist
 
-- [ ] `app/.env` и `tg_psy/.env` имеют права `600`, лежат вне веб-корня;
-- [ ] `bookings.db`, `*.db-wal`, `*.db-shm` недоступны по HTTP;
-- [ ] включён HTTPS и редирект с HTTP;
-- [ ] `IP_HASH_SECRET` заменён на случайный;
-- [ ] `ADMIN_ID` содержит только реальные ID психологов;
-- [ ] настроены бэкапы базы и проверено восстановление;
-- [ ] `?strict=1` добавлен в мониторинг;
-- [ ] после смены токена бота обновлён `BOT_TOKEN` и выполнен рестарт.
+- [ ] `app/.env` and `tg_psy/.env` have `600` permissions and are outside the web root;
+- [ ] `bookings.db`, `*.db-wal`, `*.db-shm` are inaccessible over HTTP;
+- [ ] HTTPS and redirection from HTTP are enabled;
+- [ ] `IP_HASH_SECRET` has been replaced with a random value;
+- [ ] `ADMIN_ID` contains only real psychologist IDs;
+- [ ] database backups are configured and restoration is verified;
+- [ ] `?strict=1` is included in monitoring;
+- [ ] after a bot token change, `BOT_TOKEN` is updated and the bot restarted.

@@ -1,74 +1,73 @@
-# Telegram-бот записи к психологу
+# Telegram bot for booking psychologist appointments
 
-Бот для записи клиентов на консультацию к одному психологу. Психолог выступает
-администратором: настраивает рабочие часы, смотрит расписание и при необходимости
-закрывает день.
+A bot for booking client consultations with one psychologist. The psychologist acts
+as administrator: they configure working hours, view the schedule, and close days when needed.
 
-Стек: Python 3.11+, aiogram 3.x, sqlite3 (без ORM), python-dotenv, pytest.
+Stack: Python 3.11+, aiogram 3.x, sqlite3 (no ORM), python-dotenv, pytest.
 
-## Возможности
+## Features
 
-**Для клиента**
+**For clients**
 
-- выбор даты и свободного времени;
-- подтверждение записи;
-- просмотр всех своих записей;
-- отмена активной записи;
-- уведомление психолога о новой записи и отмене.
+- choose a date and available time;
+- confirm a booking;
+- view all their own bookings;
+- cancel an active booking;
+- notify the psychologist of new bookings and cancellations.
 
-**Для психолога (`/admin`)**
+**For the psychologist (`/admin`)**
 
-- добавление рабочих часов на дату (весь день или свой интервал);
-- просмотр расписания: рабочие окна и записи клиентов;
-- отмена конкретной записи с уведомлением клиента;
-- закрытие дня: удаление всех окон и отмена всех активных записей
-  с уведомлением каждого клиента.
+- add working hours for a date (whole day or a custom interval);
+- view the schedule: working windows and client bookings;
+- cancel a specific booking and notify the client;
+- close a day: delete all windows, cancel all active bookings,
+  and notify each client.
 
-## 1. Создание бота в @BotFather
+## 1. Create the bot in @BotFather
 
-1. Откройте Telegram и найдите официального бота **@BotFather**.
-2. Отправьте команду `/newbot`.
-3. Придумайте имя бота (отображается пользователям).
-4. Придумайте username бота — он должен заканчиваться на `bot`
-   (например, `my_psy_booking_bot`).
-5. BotFather пришлёт токен вида `123456789:AAExampleTokenFromBotFather`.
-   Сохраните его — это значение `BOT_TOKEN`.
+1. Open Telegram and find the official **@BotFather** bot.
+2. Send the `/newbot` command.
+3. Choose the bot's name (visible to users).
+4. Choose the bot's username; it must end in `bot`
+   (e.g. `my_psy_booking_bot`).
+5. BotFather sends a token in the form `123456789:AAExampleTokenFromBotFather`.
+   Save it as the value for `BOT_TOKEN`.
 
-## 2. Как узнать свой Telegram ID
+## 2. Find your Telegram ID
 
-1. Найдите бота **@userinfobot**.
-2. Отправьте ему `/start`.
-3. Бот покажет ваш ID (число, например `123456789`).
-4. Это значение `ADMIN_ID` — ID психолога, у которого будет доступ к `/admin`.
+1. Find the **@userinfobot** bot.
+2. Send it `/start`.
+3. The bot displays your ID (a number, e.g. `123456789`).
+4. This is the `ADMIN_ID` value, i.e. the psychologist's ID with access to `/admin`.
 
-## 3. Настройка .env
+## 3. Configure .env
 
-Скопируйте пример конфигурации:
+Copy the example configuration:
 
 ```bash
 cp .env.example .env
 ```
 
-Заполните `.env`:
+Complete `.env`:
 
 ```dotenv
 BOT_TOKEN=123456789:AAExampleTokenFromBotFather
 ADMIN_ID=123456789
 ```
 
-- `BOT_TOKEN` — токен из @BotFather.
-- `ADMIN_ID` — Telegram ID психолога.
+- `BOT_TOKEN` — token from @BotFather.
+- `ADMIN_ID` — psychologist's Telegram ID.
 
-Остальные параметры заданы в `bot/config.py`:
+Other settings are in `bot/config.py`:
 
-- `DB_PATH = "bookings.db"` — файл базы данных;
-- `SLOT_MINUTES = 60` — длительность слота;
-- `DAYS_AHEAD = 14` — на сколько дней вперёд показываются даты;
-- `WORK_START = "10:00"`, `WORK_END = "19:00"` — часы для кнопки «Весь день».
+- `DB_PATH = "bookings.db"` — database file;
+- `SLOT_MINUTES = 60` — slot duration;
+- `DAYS_AHEAD = 14` — number of days shown ahead;
+- `WORK_START = "10:00"`, `WORK_END = "19:00"` — hours for the "Whole day" button (`Весь день`).
 
-## 4. Установка зависимостей
+## 4. Install dependencies
 
-Рекомендуется виртуальное окружение:
+A virtual environment is recommended:
 
 ```bash
 python3.11 -m venv .venv
@@ -76,76 +75,76 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Для Windows активация окружения:
+On Windows, activate the environment with:
 
 ```bash
 .venv\Scripts\activate
 ```
 
-## 5. Запуск бота
+## 5. Run the bot
 
-Из корня проекта:
+From the project root:
 
 ```bash
 python -m bot.main
 ```
 
-При первом запуске автоматически создаётся файл `bookings.db` и таблицы.
-Токен и ID администратора обязательны — без них бот завершится с понятной ошибкой.
+On the first run, the bot automatically creates the `bookings.db` file and tables.
+The token and administrator ID are required; otherwise the bot exits with an explanatory error.
 
-## 6. Как психолог пользуется /admin
+## 6. How the psychologist uses /admin
 
-Отправьте боту команду `/admin` — откроется inline-меню.
+Send the bot the `/admin` command to open the inline menu.
 
-### ➕ Рабочие часы
+### ➕ Working hours
 
-1. Выберите «➕ Рабочие часы».
-2. Выберите дату.
-3. Нажмите «🕘 Весь день» (интервал из `WORK_START`–`WORK_END`)
-   или «✍️ Указать часы» и введите интервал в формате `HH:MM-HH:MM`,
-   например `10:00-14:00`.
-4. После добавления можно нажать «➕ Добавить ещё», чтобы задать второй
-   интервал в этот же день, или «✅ Готово».
+1. Choose "➕ Рабочие часы" (Working hours).
+2. Select a date.
+3. Press "🕘 Весь день" (Whole day, the interval from `WORK_START`–`WORK_END`)
+   or "✍️ Указать часы" (Specify hours) and enter an interval in `HH:MM-HH:MM`
+   format, e.g. `10:00-14:00`.
+4. After adding it, press "➕ Добавить ещё" (Add more) to specify another
+   interval on the same day, or "✅ Готово" (Done).
 
-Клиенты видят только свободные слоты внутри добавленных окон. Занятые слоты
-скрываются автоматически.
+Clients see only available slots within the added windows. Booked slots
+are hidden automatically.
 
-### 📆 Расписание
+### 📆 Schedule
 
-1. Выберите «📆 Расписание» и дату.
-2. Бот покажет рабочие окна и активные записи с именами клиентов.
-3. Имя клиента — это ссылка на его профиль в Telegram. Нажмите на неё,
-   чтобы открыть профиль и написать клиенту лично. В уведомлениях о новых
-   записях и отменах также показываются имя-ссылка и `@username`.
-4. Под каждой записью есть кнопка отмены. При отмене клиент получает
-   уведомление в Telegram.
+1. Choose "📆 Расписание" (Schedule) and a date.
+2. The bot displays working windows and active bookings with client names.
+3. The client's name links to their Telegram profile. Press the name to open
+   the profile and message the client directly. New booking and cancellation
+   notifications also display the linked name and `@username`.
+4. Each booking has a cancellation button beneath it. Upon cancellation,
+   the client receives a Telegram notification.
 
-### 🚫 Закрыть день
+### 🚫 Close a day
 
-1. Выберите «🚫 Закрыть день» и дату.
-2. Подтвердите действие.
-3. Бот удалит все рабочие окна на эту дату, отменит все активные записи,
-   уведомит клиентов и покажет количество отменённых записей.
+1. Choose "🚫 Закрыть день" (Close the day) and a date.
+2. Confirm the action.
+3. The bot removes all working windows on that date, cancels all active
+   bookings, notifies each client, and shows the number of canceled bookings.
 
-## 7. Тесты
+## 7. Tests
 
 ```bash
 pytest
 ```
 
-Тесты используют временные файлы БД (`tmp_path`) и проверяют:
+Tests use temporary database files (`tmp_path`) and cover:
 
-- создание схемы и работу с пользователями;
-- добавление и очистку рабочих окон;
-- запрет двойной записи на один слот;
-- отмену записей и освобождение слота;
-- сортировку и фильтрацию записей;
-- генерацию свободных слотов с учётом окон и занятых записей;
-- движок записи VK/MAX, адаптеры каналов, deep links;
-- планировщик встреч Telemost и клиент Telemost API;
-- privacy-операции (retention, стирание), миграции схемы (всего 153 теста).
+- schema creation and user operations;
+- adding and clearing working windows;
+- preventing double bookings for one slot;
+- booking cancellation and slot release;
+- booking sorting and filtering;
+- generating available slots with working windows and booked slots;
+- VK/MAX booking engine, channel adapters, deep links;
+- Telemost meeting scheduler and Telemost API client;
+- privacy operations (retention, erasure), schema migrations (153 tests total).
 
-## Структура проекта
+## Project structure
 
 ```text
 bot/
@@ -154,14 +153,14 @@ bot/
 ├── db.py
 ├── slots.py
 ├── keyboards.py
-├── web.py          # интеграция с сайтом (общая база, outbox, retention)
-├── channel_flow.py # общий движок записи для VK и MAX
-├── channels.py     # исходящие сообщения в Telegram/VK/MAX
+├── web.py          # website integration (shared database, outbox, retention)
+├── channel_flow.py # shared booking engine for VK and MAX
+├── channels.py     # outbound messages to Telegram/VK/MAX
 ├── vk_bot.py       # VK Long Poll
-├── max_bot.py      # MAX: spool webhook-апдейтов + POST /messages
-├── scheduler.py    # встречи Telemost за 15 минут до консультации
-├── telemost.py     # клиент Yandex Telemost API
-├── privacy.py      # retention и стирание персональных данных
+├── max_bot.py      # MAX: webhook update spool + POST /messages
+├── scheduler.py    # Telemost meetings 15 minutes before consultation
+├── telemost.py     # Yandex Telemost API client
+├── privacy.py      # personal data retention and erasure
 ├── main.py
 └── handlers/
     ├── __init__.py
@@ -189,43 +188,45 @@ requirements.txt
 README.md
 ```
 
-## Примечания
+## Notes
 
-- Все даты хранятся в формате `YYYY-MM-DD`, время — `HH:MM`.
-- Используется локальное naive-время сервера.
-- База данных — обычный файл SQLite, рядом можно сделать резервную копию.
-- Один бот рассчитан на одного психолога: доступ к админ-функциям есть только
-  у `ADMIN_ID`.
+- All dates are stored in `YYYY-MM-DD` format and times in `HH:MM`.
+- Naive local server time is used.
+- The database is a standard SQLite file; a backup can be made alongside it.
+- The bot is designed for one psychologist: only `ADMIN_ID` can access the
+  administrator features.
 
-## Мультиканальность: VK, MAX и Telemost
+## Multiple channels: VK, MAX, and Telemost
 
-Один процесс `bot.main` обслуживает три канала записи поверх одной базы:
+One `bot.main` process serves three booking channels using a shared database:
 
-- **Telegram** — aiogram-хендлеры (`handlers/`), long polling.
-- **VK** — Long Poll API сообщества (`vk_bot.py`); без `VK_GROUP_TOKEN` задача не стартует.
-- **MAX** — webhook: `site/api/max_webhook.php` валидирует секрет и кладёт апдейты
-  в приватный spool-каталог, который читает бот (`max_bot.py`); без `MAX_BOT_TOKEN` не стартует.
-- VK и MAX используют общий движок диалога `channel_flow.py` — правила расписания,
-  согласия и записи совпадают с Telegram.
-- **Telemost:** `scheduler.py` за `MEETING_LEAD_MINUTES` (по умолчанию 15) минут до
-  консультации создаёт видеовстречу и присылает ссылку в канал клиента; без
-  `TELEMOST_OAUTH_TOKEN` встречи не создаются. Проверка доступа — `deploy/check_telemost.py`.
+- **Telegram** — aiogram handlers (`handlers/`), long polling.
+- **VK** — community Long Poll API (`vk_bot.py`); the task does not start without `VK_GROUP_TOKEN`.
+- **MAX** — webhook: `site/api/max_webhook.php` validates the secret and places updates in a
+  private spool directory for the bot to read (`max_bot.py`); does not start without `MAX_BOT_TOKEN`.
+- VK and MAX use the shared `channel_flow.py` conversation engine: schedule, consent,
+  and booking rules match Telegram.
+- **Telemost:** `scheduler.py` creates a video meeting `MEETING_LEAD_MINUTES` minutes
+  (15 by default) before consultation and sends the link to the client's channel;
+  no meetings are created without `TELEMOST_OAUTH_TOKEN`. Check access using `deploy/check_telemost.py`.
 
-## Синхронизация с сайтом (публичный лендинг)
+## Synchronization with the website (public landing page)
 
-Бот и сайт работают с **одной базой** `bookings.db`.
+Both the bot and the site use **one database**, `bookings.db`.
 
-- Психолог задаёт рабочие окна в `/admin` — они сразу появляются на сайте (слоты по `SLOT_MINUTES`).
-- Запись с сайта отключена (`book.php` отвечает 410): сайт показывает календарь
-  и кнопки ботов, запись подтверждается в боте и блокирует слот на сайте и в других ботах.
-  Двойная запись невозможна: защита — уникальный индекс `idx_bookings_active_slot` в самой базе.
-- О записи из любого канала бот присылает психологу уведомление. Если канал недоступен,
-  уведомление ставится в очередь и доставляется с повторами.
-- Историческим клиентам сайта (записи `source = 'web'`) бот написать не может —
-  при отмене или закрытии дня психологу показываются контакты для ручной связи.
-- Личные данные клиентов с сайта удаляются через `WEB_RETENTION_DAYS` (30) дней после даты консультации.
-- Таблица `meta` хранит ревизию (`rev`, меняется триггерами при любом изменении расписания/записей) и «пульс» бота;
-  сайт публикует их в `/api/health.php`.
-- Исправлено: бот больше не предлагает уже прошедшие часы сегодняшнего дня.
-- Запуск как службы: `deploy/julia-bot.service` (systemd) или `deploy/watchdog.sh` (cron).
-- Тесты: `pytest` (153 теста, включая каналы, планировщик Telemost и privacy).
+- The psychologist sets working windows in `/admin`. They appear immediately on the website
+  (slots based on `SLOT_MINUTES`).
+- Website booking is disabled (`book.php` returns 410): the site displays the calendar
+  and bot buttons; the booking is confirmed in a bot, which blocks the slot on the site
+  and in other bots. Double booking is prevented by the database's unique index
+  `idx_bookings_active_slot`.
+- The bot notifies the psychologist of bookings from every channel. If a channel is
+  unavailable, the notification is queued for retry.
+- The bot cannot message legacy website clients (`source = 'web'` records); upon cancellation
+  or closing the day, the psychologist is shown contact details for manual follow-up.
+- Personal data for website clients is erased `WEB_RETENTION_DAYS` (30) days after the consultation.
+- The `meta` table stores the revision (`rev`, updated by triggers on schedule/booking changes)
+  and the bot heartbeat; both are published by the site at `/api/health.php`.
+- Fixed: the bot no longer offers times that have already passed today.
+- Service deployment: `deploy/julia-bot.service` (systemd) or `deploy/watchdog.sh` (cron).
+- Tests: `pytest` (153 tests, including channels, Telemost scheduler, and privacy).

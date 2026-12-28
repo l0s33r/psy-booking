@@ -1,111 +1,116 @@
-# Архитектура
+# Architecture
 
-Документ описывает, как устроены сайт, бот и общая база, какие инварианты
-поддерживаются и почему решения приняты именно такими.
+This document describes the website, bot, shared database, retained invariants,
+and reasons behind the design decisions.
 
-## Компоненты
+## Components
 
-| Компонент | Технологии | Расположение | Роль |
+| Component | Technologies | Location | Role |
 | --- | --- | --- | --- |
-| Лендинг | HTML, CSS, vanilla JS | `site/` | Публичная страница, календарь, кнопки ботов |
-| PHP API | PHP 8, PDO SQLite | `site/api/`, `app/bootstrap.php` | Доступность слотов, ссылки на ботов, webhook MAX, health-check |
-| Боты | Python 3.11+, aiogram 3, VK/MAX API | `tg_psy/` | Запись в Telegram/VK/MAX, админ-панель, уведомления, встречи Telemost |
-| База | SQLite (WAL) | `tg_psy/bookings.db` | Единый источник правды |
+| Landing page | HTML, CSS, vanilla JS | `site/` | Public page, calendar, bot buttons |
+| PHP API | PHP 8, PDO SQLite | `site/api/`, `app/bootstrap.php` | Slot availability, bot links, MAX webhook, health check |
+| Bots | Python 3.11+, aiogram 3, VK/MAX API | `tg_psy/` | Booking in Telegram/VK/MAX, admin panel, notifications, Telemost meetings |
+| Database | SQLite (WAL) | `tg_psy/bookings.db` | Single source of truth |
 
-Между сайтом и ботом нет сетевого взаимодействия: оба процесса открывают один и тот же
-файл базы. Это осознанный выбор в пользу простоты — нет отдельного backend-сервиса,
-очередей и деплоя API.
+The website and bot do not communicate over the network: both processes access the
+same database file. This deliberately favors simplicity — no separate backend
+service, queues, or API deployment.
 
-## Поток «посетитель открывает календарь»
+## Visitor opens the calendar
 
-1. `js/booking.js` запрашивает `GET /api/availability.php`.
-2. `api/_boot.php` находит `app/bootstrap.php` (через `APP_DIR` или стандартные пути)
-   и подключает его.
-3. `availability.php` читает рабочие окна за ближайшие `days_ahead` дней и активные
-   записи, режет окна на слоты по `slot_minutes` и убирает прошедшее время с учётом
-   `min_lead_minutes`.
-4. Ответ: `{rev, serverTime, days: {date: [{t, free}]}}` — без имён и контактов.
-5. Браузер сравнивает `rev` с текущим и отбрасывает ответ, если он старее: гонки
-   между вкладками и «догоняющие» ответы не приводят к показу устаревших слотов.
-6. Пока вкладка видима и блок записи на экране, календарь периодически обновляется
-   (интервал 8 с, экспоненциальный backoff до 30 с при ошибках). Если обновления
-   стабильно не проходят, выбор слотов блокируется с пояснением.
+1. `js/booking.js` requests `GET /api/availability.php`.
+2. `api/_boot.php` finds `app/bootstrap.php` (through `APP_DIR` or standard paths)
+   and loads it.
+3. `availability.php` reads working windows for the next `days_ahead` days and active
+   bookings, splits windows into `slot_minutes` slots, and excludes past times
+   according to `min_lead_minutes`.
+4. Response: `{rev, serverTime, days: {date: [{t, free}]}}` — no names or contact details.
+5. The browser compares `rev` with the current value and discards outdated responses:
+   races between tabs and lagging responses cannot display stale slots.
+6. As long as the tab is visible and the booking section is on screen, the calendar
+   refreshes periodically (8-second interval, exponential backoff up to 30 seconds
+   on errors). If refreshes consistently fail, slot selection is disabled with an explanation.
 
-## Поток «клиент записывается»
+## Client books an appointment
 
-Запись с сайта отключена намеренно: `POST /api/book.php` отвечает `410 booking_moved`.
-Посетитель выбирает слот в публичном календаре и подтверждает запись в своём боте:
+Website booking is intentionally disabled: `POST /api/book.php` returns `410 booking_moved`.
+The visitor selects a slot in the public calendar and confirms the booking in their bot:
 
-1. Сайт показывает кнопки каналов из `GET /api/links.php` (незаданный канал скрыт).
-2. В боте клиент проходит общий сценарий: дата → время → согласие → подтверждение.
-   Telegram идёт aiogram-хендлерами, VK и MAX — общим движком `channel_flow`.
-3. После согласия бот открывает транзакцию SQLite через `BEGIN IMMEDIATE`.
-   Он проверяет незавершённые платежи, рабочее окно и пересечения с активными
-   встречами. Шаг расписания равен 60 минутам, длительность зависит от формата.
-4. Бот сохраняет бронь. Уникальный индекс дополнительно защищает от совпадения
-   времени начала. Уведомление администратору отправляется отдельным шагом.
-5. Предоплата составляет 50%. После проверки администратором клиенту приходит
-   подтверждение. При переносе старая запись указывает на новую через `replaced_by`,
-   поэтому кнопки проверки платежа продолжают работать.
-6. Планировщик пропускает записи, ожидающие предоплаты или её проверки.
-   За 15 минут до встречи он создаёт конференцию в Телемосте и отправляет ссылку.
-   Остаток клиент оплачивает после встречи. До получения скриншота резерв действует 15 минут.
+1. The site displays channel buttons from `GET /api/links.php` (unconfigured channels are hidden).
+2. Within the bot, the client follows a shared flow: date → time → consent → confirmation.
+   Telegram uses aiogram handlers, while VK and MAX use the shared `channel_flow` engine.
+3. After consent, the bot starts a SQLite transaction using `BEGIN IMMEDIATE`.
+   It checks pending payments, the working window, and overlap with active appointments.
+   The scheduling step is 60 minutes; duration depends on the consultation format.
+4. The bot saves the booking. A unique index additionally prevents duplicate start times.
+   The administrator is notified in a separate step.
+5. A 50% prepayment is required. Once verified by the administrator, the client receives
+   confirmation. When rescheduling, the old booking points to the new one via `replaced_by`,
+   so payment verification buttons continue to work.
+6. The scheduler skips bookings that are awaiting prepayment or its verification.
+   Fifteen minutes before an appointment it creates a Telemost conference and sends the link.
+   The client pays the remainder after the appointment. The slot is held for 15 minutes
+   until a screenshot is received.
 
-## Ограничения бронирования
+## Booking limits
 
-На один аккаунт в каждом канале допускается одна запись с незавершённой оплатой.
-В течение скользящего часа можно создать или перенести неоплаченную бронь
-суммарно три раза. Отмена не возвращает попытку. Перенос сохраняет исходный
-срок. Срок хранится в SQLite в секундах Unix. Процесс бота проверяет его при
-запуске и каждые две секунды. Отмена и постановка уведомления в очередь атомарны.
+One booking with an incomplete payment is allowed per account in each channel.
+An unpaid booking may be created or rescheduled a combined total of three times within
+a rolling hour. Cancellation does not restore an attempt. Rescheduling retains the
+original expiry time. The expiry is stored in SQLite in Unix seconds. The bot checks
+it on startup and every two seconds. Canceling the booking and queueing a notification
+are atomic.
 
-Скриншот, полученный до истечения срока, сохраняет бронь на время проверки.
-Если администратор отклонит его после истечения срока, место освободится.
-Ожидание окончательного расчёта после встречи не ограничено этим таймером.
-Записи прежней версии без срока проверяются вручную, поскольку ранее Telegram
-мог передать скриншот администратору без изменения статуса в базе.
+A screenshot received before expiry retains the booking until it has been reviewed.
+If the administrator rejects it after expiry, the slot is released. Waiting for the
+final payment after an appointment is not subject to this timer. Legacy records with
+no expiry must be reviewed manually, because Telegram previously could forward a
+screenshot to the administrator without updating the database status.
 
-## Поток «бот доставляет уведомление»
+## Bot delivers a notification
 
-`background_loop` в `bot/main.py` раз в 3 секунды забирает готовые строки `outbox_due`
-и отправляет HTML-сообщение психологу. При ошибке `outbox_fail` увеличивает `attempts`
-и откладывает попытку по формуле `min(10 · 2^attempts, 900)` секунд. Успех фиксируется
-в `sent_at`. Очередь переживает перезапуск бота.
+Every three seconds, `background_loop` in `bot/main.py` takes ready `outbox_due` rows
+and sends an HTML message to the psychologist. On an error, `outbox_fail` increments
+`attempts` and postpones the retry by `min(10 · 2^attempts, 900)` seconds.
+Success is recorded in `sent_at`. The queue survives a bot restart.
 
-Тот же цикл:
+The same loop:
 
-- обновляет `meta.hb_work` (пульс процесса) и раз в 45 секунд проверяет Telegram,
-  записывая `meta.hb_telegram`;
-- периодически применяет retention персональных данных клиентов сайта и ботов
-  (`WEB_RETENTION_DAYS` / `BOT_RETENTION_DAYS`, модуль `privacy.py`).
+- updates `meta.hb_work` (process heartbeat) and checks Telegram every 45 seconds,
+  recording `meta.hb_telegram`;
+- periodically applies retention rules to site and bot client personal data
+  (`WEB_RETENTION_DAYS` / `BOT_RETENTION_DAYS`, `privacy.py` module).
 
-## Поток «психолог управляет расписанием»
+## Psychologist manages the schedule
 
-`/admin` доступен только ID из `ADMIN_ID` (фильтр `IsAdmin` на message и callback).
+`/admin` is available only to IDs in `ADMIN_ID` (the `IsAdmin` filter on message and callback).
 
-- **Рабочие часы** — вставка строк в `availability`; можно несколько окон на день.
-- **Расписание** — окна + активные записи; имя Telegram-клиента — ссылка на профиль,
-  у клиентов VK/MAX показываются отображаемое имя и канал, у исторических веб-записей — контакты и код брони.
-- **Отмена** — `status = 'cancelled'`, слот освобождается, клиент получает уведомление в свой канал.
-- **Закрыть день** — удаление окон и отмена всех активных записей с уведомлением каждого клиента в его канале.
+- **Working hours** — inserts rows in `availability`; multiple windows per day are supported.
+- **Schedule** — windows + active bookings; a Telegram client's name links to their profile,
+  VK/MAX clients are shown with display name and channel, and legacy web bookings show
+  contact details and booking code.
+- **Cancel** — `status = 'cancelled'`, the slot is released, and the client is notified
+  via their channel.
+- **Close the day** — removes windows and cancels every active booking, notifying
+  each client via their own channel.
 
-## Схема базы
+## Database schema
 
 ```sql
 users(tg_id PK, name, created_at)
 
-availability(id PK, date, start, end)            -- рабочие окна, HH:MM
+availability(id PK, date, start, end)            -- working windows, HH:MM
 
 bookings(id PK, tg_id, date, time, status,       -- 'active' | 'cancelled'
          created_at,
-         source, channel, channel_user_id,       -- канал записи: telegram|vk|max|web
+         source, channel, channel_user_id,       -- booking channel: telegram|vk|max|web
          client_name, client_surname, phone, social, lang,
          ref, idem_key, consent_version, consent_at, pii_purged_at,
-         meeting_* (состояние/создание/ссылка Telemost), link_* (доставка ссылки))
+         meeting_* (Telemost state/creation/link), link_* (link delivery))
 
-channel_users(channel, user_id PK, name)         -- клиенты VK/MAX
+channel_users(channel, user_id PK, name)         -- VK/MAX clients
 telegram_messages(id PK, booking_id, chat_id, message_id, kind)
-admin_events(id PK, booking_id, ...)             -- события для психолога вне Telegram
+admin_events(id PK, booking_id, ...)             -- events for the psychologist outside Telegram
 
 outbox(id PK, booking_id, chat_id, created_at, attempts,
        next_attempt_at, sent_at, last_error, UNIQUE(booking_id, chat_id))
@@ -116,60 +121,62 @@ meta(key PK, value)                              -- rev, slot_minutes, days_ahea
                                                  -- min_lead_minutes, hb_work, hb_telegram
 ```
 
-Индексы и триггеры:
+Indexes and triggers:
 
-- `idx_bookings_active_slot (date, time) WHERE status = 'active'` — главный инвариант;
-- `idx_bookings_ref`, `idx_bookings_idem` — уникальность кода и ключа идемпотентности;
-- триггеры `rev_*` увеличивают `meta.rev` при изменении `availability` и `bookings`.
+- `idx_bookings_active_slot (date, time) WHERE status = 'active'` — primary invariant;
+- `idx_bookings_ref`, `idx_bookings_idem` — unique booking code and idempotency key;
+- `rev_*` triggers increment `meta.rev` when `availability` and `bookings` change.
 
-### Миграции
+### Migrations
 
-`db._migrate()` идемпотентен и только добавляет: недостающие колонки
-(`ALTER TABLE ... ADD COLUMN`, включая канальные и `meeting_*`/`link_*`) и новые таблицы.
-Существующие данные не удаляются, поэтому обновление ботов на работающей базе безопасно.
+`db._migrate()` is idempotent and additive: it adds missing columns
+(`ALTER TABLE ... ADD COLUMN`, including channel and `meeting_*`/`link_*`) and new tables.
+Existing data is not deleted, allowing bots to be upgraded safely on a live database.
 
-## Конкурентность
+## Concurrency
 
-- Оба писателя используют SQLite в режиме WAL и `busy_timeout` (10 с в боте, 8 с в PHP).
-- Подтверждение записи в боте выполняется в транзакции с перепроверкой слота;
-  уникальный индекс остаётся последней линией защиты при гонках между каналами.
-- Чтение доступности не блокирует запись.
+- Both writers use SQLite in WAL mode and `busy_timeout` (10 seconds in the bot, 8 seconds in PHP).
+- The bot confirms a booking in a transaction that rechecks the slot; the unique index
+  remains the last line of defense against races between channels.
+- Reading availability does not block writes.
 
-## Отказоустойчивость
+## Fault tolerance
 
-| Сбой | Поведение |
+| Failure | Behavior |
 | --- | --- |
-| Канал клиента недоступен | Запись сохраняется, уведомление и ссылка ждёт очередь с повторами |
-| Бот упал | Календарь на сайте виден, но подтвердить запись негде; `health.php` показывает `bot.ok = false` |
-| База недоступна | API отвечает `503`, календарь блокирует выбор и показывает ошибку |
-| Два экземпляра бота | Второй завершается: `bot.lock` удерживается через `flock` |
-| Устаревший ответ API | Отбрасывается по `rev` и порядковому номеру запроса |
+| Client channel unavailable | Booking is retained; notification and link wait in the retry queue |
+| Bot crashed | Website calendar remains visible, but booking confirmation is unavailable; `health.php` shows `bot.ok = false` |
+| Database unavailable | API returns `503`; calendar disables slot selection and displays an error |
+| Two bot instances | The second exits: `bot.lock` is held with `flock` |
+| Stale API response | Discarded by `rev` and request sequence number |
 
-## Границы ответственности
+## Responsibility boundaries
 
-- Сайт **не** отменяет записи: отмена — только из бота, чтобы психолог всегда знал о
-  изменении расписания.
-- Сайт **не** хранит лишнего: нет cookies для аналитики без согласия, нет сырых IP.
-- Исторические веб-записи (`source = 'web'`) ботом не пишутся: у них нет канала,
-  подтверждённого клиентом, поэтому психологу показываются контакты для ручной связи.
-- Юридические тексты и версия согласия (`CONSENT_VERSION`) синхронизированы в
-  `app/bootstrap.php`, `tg_psy/bot/config.py` и документах в `site/docs/`. При изменении
-  формулировок согласия версию нужно поднять в обоих местах кода и в документах.
+- The website **does not** cancel bookings: cancellations occur only in the bot,
+  ensuring the psychologist knows about schedule changes.
+- The website **does not** store unnecessary data: no analytics cookies without consent
+  and no raw IP addresses.
+- Legacy web bookings (`source = 'web'`) are not messaged by the bot: they have no
+  client-confirmed channel, so the psychologist is shown contact details for manual follow-up.
+- Legal texts and the consent version (`CONSENT_VERSION`) are synchronized in
+  `app/bootstrap.php`, `tg_psy/bot/config.py`, and documents in `site/docs/`. If consent
+  wording changes, the version must be incremented in both code locations and in the documents.
 
-## Тесты
+## Tests
 
-`pytest` в `tg_psy/` покрывает уровень данных и веб-интеграции:
+`pytest` in `tg_psy/` covers the data layer and web integrations:
 
-| Файл | Что проверяет |
+| File | What it tests |
 | --- | --- |
-| `test_db.py` | схема, миграции, пользователи, окна, записи, отмены |
-| `test_slots.py` | генерация и фильтрация слотов, прошедшее время |
-| `test_web.py` | доступность, атомарная запись, идемпотентность, rate limit, `outbox`, retention |
-| `test_admin_view.py` | представление расписания для админа |
-| `test_channels.py` / `test_channel_flow.py` | движок записи VK/MAX и адаптеры каналов |
-| `test_scheduler.py` / `test_telemost.py` | планировщик встреч и клиент Telemost |
-| `test_privacy.py` | retention и стирание персональных данных |
-| `test_migrations.py` / `test_main.py` / `test_deep_link.py` | миграции схемы, точка входа, deep links |
+| `test_db.py` | schema, migrations, users, windows, bookings, cancellations |
+| `test_slots.py` | generating and filtering slots, past times |
+| `test_web.py` | availability, atomic booking, idempotency, rate limit, `outbox`, retention |
+| `test_admin_view.py` | admin schedule view |
+| `test_channels.py` / `test_channel_flow.py` | VK/MAX booking engine and channel adapters |
+| `test_scheduler.py` / `test_telemost.py` | meeting scheduler and Telemost client |
+| `test_privacy.py` | personal data retention and erasure |
+| `test_migrations.py` / `test_main.py` / `test_deep_link.py` | schema migrations, entry point, deep links |
 
-Всего 119 тестов. PHP-эндпоинты (availability/links/health) в CI проверяются `php -l`;
-функциональную логику слотов и доступности покрывает `bot/web.py` как эталонная реализация.
+There are 119 tests in total. PHP endpoints (availability/links/health) are checked with
+`php -l` in CI; functional slot and availability logic is covered by `bot/web.py`
+as the reference implementation.

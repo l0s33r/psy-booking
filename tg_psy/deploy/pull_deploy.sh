@@ -15,7 +15,7 @@
 # Safe to run repeatedly; exits 0 when there is nothing to deploy.
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/devilnevecry/psy-booking.git}"
+REPO_URL="${REPO_URL:-https://github.com/l0s33r/psy-booking.git}"
 BRANCH="${BRANCH:-main}"
 LIVE_TG="${LIVE_TG:-/var/www/u3579369/data/www/tg_psy}"
 LIVE_APP="${LIVE_APP:-/var/www/u3579369/data/www/app}"

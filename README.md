@@ -1,66 +1,66 @@
 # Psy Booking
 
-**Система записи на консультации для частной практики** · [devilnevecry](https://github.com/devilnevecry)
+**Consultation booking system for a private practice** · [los33r](https://github.com/l0s33r)
 
-[Сайт](https://juliaturbasova.ru) · [Telegram-бот](https://t.me/juliaturbasovabot) · [Архитектура](docs/ARCHITECTURE.md) · [Тесты](tg_psy/tests) · [CI](https://github.com/devilnevecry/psy-booking/actions/workflows/ci.yml)
+[Website](https://juliaturbasova.ru) · [Telegram bot](https://t.me/juliaturbasovabot) · [Architecture](docs/ARCHITECTURE.md) · [Tests](tg_psy/tests) · [CI](https://github.com/l0s33r/psy-booking/actions/workflows/ci.yml)
 
-Я разработал адаптивный сайт и ботов для Telegram, VK и MAX. Психолог задаёт рабочие часы в Telegram, с сайта клиент переходит в Telegram с выбранным временем. В VK и MAX можно записаться прямо в диалоге с ботом. Все четыре интерфейса используют одно расписание.
+I developed a responsive website and bots for Telegram, VK, and MAX. The psychologist sets available working hours in Telegram; the client switches from the website to Telegram with their chosen time. In VK and MAX, clients can book directly in a bot conversation. All four interfaces share a single schedule.
 
-![Главная страница с ближайшим свободным временем и переходом к записи](docs/screenshots/home-desktop.jpg)
+![Homepage displaying the next available appointment and a booking link](docs/screenshots/home-desktop.jpg)
 
-## Как избежать двойной записи
+## Preventing double bookings
 
-Что произойдёт, если два человека выберут 10:00 в разных ботах? Календарь обоих клиентов может показывать свободное время. Поэтому при подтверждении бот ещё раз проверяет доступность, а **уникальный индекс SQLite** разрешает только одну активную запись на дату и время. После отмены этот час снова можно занять.
+What happens when two people select 10:00 in different bots? Both clients' calendars may show that time as available. On confirmation, the bot rechecks availability and a **unique SQLite index** permits only one active booking per date and time. Once a booking is canceled, that slot can be booked again.
 
-![Календарь на компьютере. Клиент выбрал 10:00, а 11:00 уже занято](docs/screenshots/booking-desktop.jpg)
+![Desktop calendar. The client selected 10:00 and 11:00 is already booked](docs/screenshots/booking-desktop.jpg)
 
-## Как устроена система
+## System overview
 
-| Слой | Технологии | Ответственность |
+| Layer | Technologies | Responsibility |
 | --- | --- | --- |
-| [Сайт](site/js/booking.js) | HTML, CSS, JavaScript | Календарь, выбор времени, переключение RU / EN |
-| [HTTP API](site/api) | PHP, PDO | Доступное время, ссылки на ботов, диагностика, приём событий MAX |
-| [Боты](tg_psy/bot) | Python, aiogram 3, VK Long Poll, MAX webhook | Диалоги, бронирование, оплата и управление расписанием |
-| [Хранилище](tg_psy/bot/db.py) | SQLite, WAL | Рабочие интервалы, записи, статусы оплаты и очередь уведомлений |
+| [Website](site/js/booking.js) | HTML, CSS, JavaScript | Calendar, time selection, RU / EN language switch |
+| [HTTP API](site/api) | PHP, PDO | Availability, bot links, diagnostics, MAX event ingestion |
+| [Bots](tg_psy/bot) | Python, aiogram 3, VK Long Poll, MAX webhook | Conversations, bookings, payment, and schedule management |
+| [Storage](tg_psy/bot/db.py) | SQLite, WAL | Working intervals, bookings, payment statuses, and notification queue |
 
-Сайт и боты работают на одном сервере. PHP читает расписание из общей базы, а Python управляет записями. Это позволяет развернуть проект на обычном хостинге без отдельного сервера БД. Ограничение такого решения — обоим процессам нужен доступ к одному локальному файлу SQLite.
+The website and bots run on the same server. PHP reads the schedule from the shared database, while Python manages bookings. This enables deployment on ordinary web hosting without a separate database server. The trade-off is that both processes need access to a single local SQLite file.
 
-## Инженерные решения
+## Engineering decisions
 
-### Как календарь обрабатывает медленную сеть
+### Handling slow network connections in the calendar
 
-Запросы к API могут завершаться в другом порядке. В [booking.js](site/js/booking.js) я проверяю и порядковый номер запроса, и ревизию расписания `rev`. Запоздавший ответ не может вернуть в календарь уже занятый час. Если доступность давно не обновлялась, интерфейс блокирует выбор времени.
+API requests may complete out of order. In [booking.js](site/js/booking.js) I check both the request sequence number and the schedule revision `rev`. A late response cannot restore an already booked slot to the calendar. If availability has not been refreshed recently, the interface disables time selection.
 
-### Как разные боты используют один сценарий
+### Sharing one flow between different bots
 
-VK получает события через Long Poll. Для MAX [PHP-обработчик](site/api/max_webhook.php) проверяет секрет и сохраняет событие в закрытом каталоге, откуда его забирает Python. Оба канала передают события в [общий модуль диалога](tg_psy/bot/channel_flow.py). Так правила выбора времени и подтверждения записи можно менять в одном месте.
+VK receives events through Long Poll. For MAX, the [PHP handler](site/api/max_webhook.php) verifies the secret and stores the event in a private directory for Python to retrieve. Both channels pass events to the [shared conversation module](tg_psy/bot/channel_flow.py). Time selection and booking confirmation rules can therefore be changed in one place.
 
-### Где решение остаётся за человеком
+### Keeping a human in control
 
-[Модуль оплаты](tg_psy/bot/payment.py) использует RapidOCR для сверки суммы на скриншоте. Администратор видит исходное изображение и подтверждает предоплату вручную. Даже если распознавание недоступно, клиент может завершить запись.
+The [payment module](tg_psy/bot/payment.py) uses RapidOCR to check the amount on a screenshot. The administrator sees the original image and manually confirms the prepayment. Clients can complete a booking even if recognition is unavailable.
 
-[Планировщик](tg_psy/bot/scheduler.py) отправляет напоминание за сутки и создаёт встречу в Яндекс Телемост за 15 минут до консультации. При тайм-ауте неизвестно, успел ли сервис создать встречу. Чтобы избежать дубликата, планировщик уведомляет психолога и оставляет повторное создание встречи ему.
+The [scheduler](tg_psy/bot/scheduler.py) sends a reminder one day before the appointment and creates a Yandex Telemost meeting 15 minutes before the consultation. In the event of a timeout, it is unknown whether the service successfully created the meeting. To prevent duplicates, the scheduler notifies the psychologist and leaves the decision to retry the meeting creation to them.
 
-## Мобильный интерфейс
+## Mobile interface
 
-На главной странице сразу видно ближайшее свободное время. В мобильном календаре варианты времени расположены под выбранной датой.
+The next available time is visible immediately on the homepage. On the mobile calendar, the time options appear below the selected date.
 
 <p align="center">
-  <img src="docs/screenshots/home-mobile.jpg" width="36%" alt="Главная страница на телефоне с ближайшим временем консультации">
+  <img src="docs/screenshots/home-mobile.jpg" width="36%" alt="Mobile homepage showing the next available consultation">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/booking-mobile.jpg" width="36%" alt="Выбор времени на телефоне и переход в Telegram">
+  <img src="docs/screenshots/booking-mobile.jpg" width="36%" alt="Selecting a time on mobile and opening Telegram">
 </p>
 
-## Как я проверяю корректность
+## Validating correctness
 
-Самый важный контракт между сайтом и ботами — одинаковый ответ на вопрос «какие часы свободны?». PHP и Python рассчитывают время независимо. В CI обе реализации получают [одни и те же входные данные](tests/fixtures/slots_cases.json), а [тест](tests/check_slots_contract.py) сравнивает результаты.
+The most important contract between the website and bots is a consistent answer to the question "Which hours are available?" PHP and Python calculate times independently. In CI, both implementations receive the [same inputs](tests/fixtures/slots_cases.json) and a [test](tests/check_slots_contract.py) compares their results.
 
-- **[Тесты на Python](tg_psy/tests)** проверяют в том числе миграции, конфликты бронирования, оплату, отмену и доставку уведомлений.
-- **[7 сценариев расчёта времени](tests/slots_contract.php)** охватывают пересекающиеся интервалы, нестандартную длительность консультации и ограничения для текущего дня.
-- **[HTTP-проверки](tests/php_smoke.py)** запускают запросы к сайту с тестовой базой. В ней 10:00 свободно, а 11:00 занято — как на скриншотах выше.
+- **[Python tests](tg_psy/tests)** cover migrations, booking conflicts, payments, cancellations, and notification delivery, among other things.
+- **[7 slot-calculation scenarios](tests/slots_contract.php)** cover overlapping time intervals, non-standard consultation durations, and constraints for the current day.
+- **[HTTP checks](tests/php_smoke.py)** send requests to the site using a test database. In that database, 10:00 is available and 11:00 is booked, just as shown in the screenshots above.
 
-[Сценарий CI](.github/workflows/ci.yml) · [Схема базы и потоки данных](docs/ARCHITECTURE.md) · [Развёртывание](docs/DEPLOY.md) · [История изменений](CHANGELOG.md)
+[CI workflow](.github/workflows/ci.yml) · [Database schema and data flows](docs/ARCHITECTURE.md) · [Deployment](docs/DEPLOY.md) · [Changelog](CHANGELOG.md)
 
 ---
 
-Код распространяется по [лицензии MIT](LICENSE). Тексты, фотографии и фирменные материалы сайта принадлежат правообладателю и в лицензию на код не входят.
+The code is released under the [MIT license](LICENSE). Website text, photographs, and branding materials belong to the copyright holder and are not covered by the code license.
