@@ -9,7 +9,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import ErrorEvent
 
-from bot import channels, config, db, max_bot, privacy, profile, redact, scheduler, vk_bot, web
+from bot import channel_feed, channels, config, db, max_bot, privacy, profile, redact, scheduler, vk_bot, web
 from bot.handlers import admin, client
 
 logger = logging.getLogger(__name__)
@@ -203,6 +203,7 @@ async def main() -> None:
     background = asyncio.create_task(background_loop(bot))
     services = [
         asyncio.create_task(profile.sync(bot)),
+        asyncio.create_task(supervise("channel_feed", channel_feed.run)),
         asyncio.create_task(supervise("holds", release_holds)),
         asyncio.create_task(supervise("scheduler", lambda: scheduler.run(bot))),
         asyncio.create_task(supervise("vk_bot", vk_bot.run)),

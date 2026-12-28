@@ -384,3 +384,22 @@ details p{padding:0 2rem 1.6rem 0}
  .no-js{position:fixed;right:6%;bottom:4%;z-index:15;color:white;background:var(--pine);padding:.8rem;border-radius:50%}
  .booking noscript{display:block;text-align:center;margin-top:1.5rem}
 }
+
+.feed-head,#reader>div{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap}
+.feed-head h2{text-align:left;margin:.7rem 0 1rem}
+.feed-head p{max-width:52ch}
+#posts[hidden]{display:none}
+#posts button,#reader{border:1px solid var(--line);border-radius:28px;background:var(--paper);padding:clamp(20px,2.4vw,36px);color:var(--ink)}
+#posts button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1rem;transition:translate .4s var(--ease)}
+#posts button:nth-child(2){background:var(--blush)}
+#posts span[lang]{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#channel time{font:600 .94rem var(--hand);color:var(--pine)}
+#posts .arrow{margin-top:auto;color:var(--pine);min-height:36px;font-size:.95rem}
+@media(hover:hover){#posts button:hover{translate:0 -5px}}
+#reader{width:min(92vw,660px);max-height:86vh;max-height:86dvh;margin:auto}
+#reader[open]{display:flex;flex-direction:column;gap:1rem;animation:enter .35s var(--ease)}
+#reader button{min-height:44px;font-weight:800}
+#reader::backdrop{background:#102e24a6;backdrop-filter:blur(6px)}
+#reader p{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;overscroll-behavior:contain;line-height:1.7;padding-right:.6rem}
+#reader .btn{align-self:flex-start;flex:none}
+html:has(#reader[open]){overflow:hidden}

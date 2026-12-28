@@ -1,4 +1,5 @@
 """Start an isolated PHP site with synthetic bookings, optionally run the release checks."""
+import json
 import os
 import secrets
 import shutil
@@ -22,6 +23,11 @@ def seed(path):
     db.init_db(path)
     for key, value in {"slot_minutes": 60, "days_ahead": 14, "min_lead_minutes": config.MIN_LEAD_MINUTES}.items():
         db.set_meta(path, key, value)
+    db.set_meta(path, "public_channel_v1", json.dumps({
+        "updated": int(time.time()),
+        "posts": [{"id": str(i), "date": "2026-03-01T10:00:00+00:00",
+                   "text": "Как понять, что пора отдохнуть?\n\n" + "Время для себя. " * 80 + "<script>"} for i in (12, 11, 10)]
+    }))
     for offset in (1, 2, 4, 5, 6, 8):
         day = (config.now_local().date() + timedelta(days=offset)).isoformat()
         db.add_availability(path, day, "10:00", "12:00" if offset == 1 else "15:00")

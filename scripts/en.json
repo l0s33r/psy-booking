@@ -114,5 +114,11 @@
   "card_link": "Send a card",
   "for_you": "A card for you!",
   "invitation": "Someone is thinking of you. Keep this card for yourself or pass it on.",
-  "who": "Meet Julia"
+  "who": "Meet Julia",
+  "read_notes": "Read my notes",
+  "notes": "From Julia’s channel",
+  "notes_intro": "I write about psychology and everyday life in Russian. Visit my Telegram channel to read more and subscribe.",
+  "subscribe": "Subscribe on Telegram",
+  "close_post": "Close ×",
+  "original": "View on Telegram"
 }

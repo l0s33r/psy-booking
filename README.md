@@ -91,6 +91,12 @@ After editing `scripts/cards.json`, run `node scripts/pages.mjs` and `python scr
 
 ![A shared support card](docs/screenshots/site-desktop.jpg)
 
+## Telegram reading section
+
+The homepage links to Julia’s channel at `#channel`. The existing bot process needs outbound HTTPS access to `https://t.me/s/berezhny_dialog`. It reads the public preview on startup and every 30 minutes. No channel administrator rights or additional credentials are required.
+
+Check `GET /api/channel.php` after startup. A populated feed contains up to three recent text posts in Russian. An empty list means no fresh snapshot is available. Check the worker logs for `Public channel refresh failed` and verify that the public preview still contains readable posts. The subscription link works independently.
+
 ## Build and verify a release
 
 ```bash

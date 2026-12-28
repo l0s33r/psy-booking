@@ -61,6 +61,7 @@
       <p class="eyebrow" data-i18n="nav_about">Обо мне</p>
       <h2 data-i18n="about_title">Я Юлия. Давайте знакомиться!</h2>
       <p data-i18n="hero_text">Можно прийти без готового запроса. Начнём с того, что сейчас занимает ваши мысли, и вместе разберёмся, что хотелось бы изменить. Я работаю индивидуально со взрослыми из разных стран по видеосвязи.</p>
+      <a href="#channel" class="more" data-i18n="read_notes">Почитать мои заметки</a>
       <h3 id="education" data-i18n="education_title">Образование</h3>
       <div class="degree">
         <h4 data-i18n="degree">Основное образование</h4>
@@ -230,6 +231,27 @@
         <span class="arrow" data-i18n="open_card">Открыть с практикой</span>
       </a>
     </div>
+  </div>
+</section>
+<section id="channel" class="sec sec-sage">
+  <div class="wrap">
+    <div class="feed-head" data-reveal>
+      <div>
+        <p class="eyebrow">@berezhny_dialog</p>
+        <h2 data-i18n="notes">Из канала Юлии</h2>
+        <p data-i18n="notes_intro">Пишу о психологии и повседневной жизни. В Telegram можно читать заметки и подписаться на новые.</p>
+      </div>
+      <a class="btn btn-primary arrow" href="https://t.me/berezhny_dialog" target="_blank" rel="noopener noreferrer" data-i18n="subscribe">Подписаться в Telegram</a>
+    </div>
+    <div id="posts" class="grid3" hidden></div>
+    <dialog id="reader" aria-labelledby="postDate">
+      <div>
+        <time id="postDate"></time>
+        <form method="dialog"><button autofocus data-i18n="close_post">Закрыть ×</button></form>
+      </div>
+      <p lang="ru" dir="auto" tabindex="0"></p>
+      <a class="btn btn-primary arrow" target="_blank" rel="noopener noreferrer" data-i18n="original">Оригинал в Telegram</a>
+    </dialog>
   </div>
 </section>
 <section id="contacts" class="sec">

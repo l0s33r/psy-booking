@@ -96,10 +96,10 @@ for (const lang of ['ru','en']) {
 <link rel="icon" href="/images/daisy.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 <link rel="preload" as="font" href="/fonts/manrope-${pick('cyrillic','latin')}.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/style.css?v=cards1">
+<link rel="stylesheet" href="/css/style.css?v=feed1">
 ${slug?'':'<link rel="preload" as="image" href="/images/name-'+lang+'.svg">'}
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':[person,...graph]}).replaceAll('<','\\u003c')}</script>
-${slug?'':['i18n','app','booking','quiz'].map(file=>`<script defer src="/js/${file}.js?v=cards1"></script>`).join('\n')}
+${slug?'':['i18n','app','booking','quiz','channel'].map(file=>`<script defer src="/js/${file}.js?v=feed1"></script>`).join('\n')}
 </head><body>
 ${body}
 </body></html>\n`;
