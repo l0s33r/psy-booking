@@ -5,7 +5,7 @@ from datetime import datetime
 
 from bot import config, db
 
-_WEEKDAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+_WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
 def _parse_time(value: str) -> int:
@@ -85,7 +85,7 @@ def is_slot_free(path: str, date: str, time: str, fmt=None) -> bool:
 
 
 def format_date_label(iso_date: str) -> str:
-    """Format an ISO date for display, e.g. ``2026-10-21`` -> ``Ср 21.10``."""
+    """Format an ISO date for display, e.g. ``2026-10-21`` -> ``Wed 21.10``."""
     parsed = datetime.strptime(iso_date, "%Y-%m-%d").date()
     return f"{_WEEKDAYS[parsed.weekday()]} {parsed.strftime('%d.%m')}"
 

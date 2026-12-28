@@ -6,7 +6,6 @@ opens/closes its own connection.
 
 import sqlite3
 import time
-from datetime import date as date_cls
 from datetime import datetime
 from typing import Any
 
@@ -440,7 +439,7 @@ UNPAID = ("awaiting_prepay", "awaiting_final", "prepay_submitted", "final_submit
 
 HOLD_SECONDS = 15 * 60
 MAX_HOLDS_PER_HOUR = 3
-LIMIT_NOTICE = "За час можно создать или перенести до трёх неоплаченных броней. Попробуйте позже."
+LIMIT_NOTICE = "You can create or move up to three unpaid bookings per hour. Try again later."
 
 
 def _timestamp():
@@ -484,9 +483,9 @@ def _expire_holds(connection):
             """INSERT INTO outbound_messages(channel, user_id, text, created_at)
                VALUES (?, ?, ?, ?)""",
             (row["channel"], row["channel_user_id"],
-             f"Бронь №{row['id']} на {row['date']} в {row['time']} снята. "
-             "За 15 минут предоплата не подтверждена. Если уже оплатили, "
-             "свяжитесь с администратором и не платите повторно. Иначе выберите новое время.",
+             f"Reservation #{row['id']} on {row['date']} at {row['time']} released. "
+             "After 15 minutes the deposit was still unconfirmed. If you already paid, "
+             "contact the administrator and do not pay again. Otherwise, choose another time.",
              _now()),
         )
     return len(rows)
@@ -738,7 +737,7 @@ def _neutralise_admin_events(connection: sqlite3.Connection, booking_ids: list[i
     for booking_id in booking_ids:
         connection.execute(
             "UPDATE admin_events SET text = ? WHERE booking_id = ?",
-            (f"Запись №{booking_id} · данные удалены", booking_id),
+            (f"Booking #{booking_id} · data erased", booking_id),
         )
 
 

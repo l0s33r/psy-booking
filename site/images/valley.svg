@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 580" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="hill" x2="0%" y2="100%">
+   <stop stop-color="#9db49b"/><stop offset="1" stop-color="#c8d5b9"/>
+  </linearGradient>
+ </defs>
+ <path fill="#e8e7cf" d="M0 480Q110 492 301 551T723 430Q877 283 1080 342T1440 191V580H0Z"/>
+ <path fill="#cbd5b5" d="M0 538Q134 486 344 560T696 509C994 284 1054 483 1275 312Q1380 227 1440 241V580H0Z"/>
+ <path fill="url(#hill)" d="M0 499C197 512 180 591 411 567S708 406 926 442S1153 446 1255 408S1346 327 1440 325V580H0Z"/>
+ <path fill="#779683" d="M407 580Q562 560 662 509T906 513T1198 488Q1385 345 1440 381V580Z"/>
+ <path fill="#446e59" d="M1073 580C1225 524 1283 410 1440 464V580Z"/>
+</svg>

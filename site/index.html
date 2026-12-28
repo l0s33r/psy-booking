@@ -1,363 +1,115 @@
-<!DOCTYPE html>
-<html lang="ru">
+<!doctype html>
+<html lang="en">
 <head>
-<!-- auto-update: страница развёртывается автоматически из git -->
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-i18n="page_title">Юлия Турбасова — психолог, онлайн-консультации для взрослых</title>
-<meta name="description" content="Юлия Турбасова (Турбасова Юлия Игоревна) — психолог. Индивидуальные онлайн-консультации для взрослых по всему миру: тревога, отношения, поиск опор. Запись онлайн.">
-<meta name="author" content="Турбасова Юлия Игоревна">
-<meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="https://juliaturbasova.ru/">
-<meta property="og:site_name" content="Юлия Турбасова — психолог">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://juliaturbasova.ru/">
-<meta property="og:title" content="Юлия Турбасова — психолог, онлайн-консультации для взрослых">
-<meta property="og:description" content="Индивидуальные онлайн-консультации для взрослых по всему миру. Юлия Турбасова — психолог. Запись онлайн.">
-<meta property="og:image" content="https://juliaturbasova.ru/images/og-cover.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Юлия Турбасова, психолог — онлайн-консультации">
-<meta property="og:locale" content="ru_RU">
-<meta property="og:locale:alternate" content="en_US">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Юлия Турбасова — психолог">
-<meta name="twitter:description" content="Индивидуальные онлайн-консультации для взрослых по всему миру. Запись онлайн.">
-<meta name="twitter:image" content="https://juliaturbasova.ru/images/og-cover.jpg">
-<meta name="theme-color" content="#153D25">
-<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="images/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-<link rel="preload" as="image" href="images/meadow-hero-1200.webp" imagesrcset="images/meadow-hero-750.webp 750w, images/meadow-hero-1200.webp 1200w, images/meadow-hero.webp 1920w" imagesizes="(min-width: 1440px) 1920px, (min-width: 800px) 1200px, 750px" type="image/webp" fetchpriority="high">
-<link rel="stylesheet" href="css/style.css?v=20261223i">
-<script defer src="js/i18n.js?v=20261218b"></script>
-<script defer src="js/app.js?v=20261223d"></script>
-<script defer src="js/booking.js?v=20261218a"></script>
-<script defer src="js/quiz.js?v=20261218a"></script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Person",
-      "@id": "https://juliaturbasova.ru/#person",
-      "name": "Турбасова Юлия Игоревна",
-      "alternateName": ["Юлия Турбасова", "Julia Turbasova"],
-      "jobTitle": "Психолог",
-      "description": "Психолог, индивидуальные онлайн-консультации для взрослых.",
-      "url": "https://juliaturbasova.ru/",
-      "image": "https://juliaturbasova.ru/images/julia-1.jpg",
-      "taxID": "110307177705",
-      "knowsLanguage": ["ru", "en"],
-      "email": "juliaturbasova@yandex.ru",
-      "alumniOf": {"@type": "Organization", "name": "Саратовский государственный университет имени Н. Г. Чернышевского"},
-      "sameAs": ["https://t.me/psycho_julia", "https://vk.ru/club240296520", "https://t.me/berezhny_dialog", "https://www.avito.ru/user/74664c97c73a208ea9275a5a7291e1ad/profile?src=sharing"]
-    },
-    {
-      "@type": "WebSite",
-      "@id": "https://juliaturbasova.ru/#website",
-      "url": "https://juliaturbasova.ru/",
-      "name": "Юлия Турбасова — психолог",
-      "inLanguage": ["ru", "en"],
-      "publisher": {"@id": "https://juliaturbasova.ru/#person"}
-    },
-    {
-      "@type": "WebPage",
-      "@id": "https://juliaturbasova.ru/#webpage",
-      "url": "https://juliaturbasova.ru/",
-      "name": "Юлия Турбасова — психолог, онлайн-консультации",
-      "isPartOf": {"@id": "https://juliaturbasova.ru/#website"},
-      "about": {"@id": "https://juliaturbasova.ru/#person"},
-      "inLanguage": "ru"
-    },
-    {
-      "@type": "Service",
-      "@id": "https://juliaturbasova.ru/#service",
-      "name": "Онлайн-консультация психолога",
-      "serviceType": "Психологическое консультирование",
-      "provider": {"@id": "https://juliaturbasova.ru/#person"},
-      "areaServed": "Worldwide",
-      "availableChannel": {
-        "@type": "ServiceChannel",
-        "serviceUrl": "https://juliaturbasova.ru/#booking",
-        "availableLanguage": ["ru", "en"]
-      },
-      "offers": [
-        {"@type": "Offer", "name": "Диагностическая консультация", "description": "Диагностическая консультация, 60 минут", "price": 1000, "priceCurrency": "RUB", "availability": "https://schema.org/InStock"},
-        {"@type": "Offer", "name": "Регулярные сессии", "description": "Регулярная сессия, 60 минут", "price": 1500, "priceCurrency": "RUB", "availability": "https://schema.org/InStock"},
-        {"@type": "Offer", "name": "Расширенная сессия", "description": "Расширенная сессия, 80 минут", "price": 2000, "priceCurrency": "RUB", "availability": "https://schema.org/InStock"}
-      ]
-    },
-    {
-      "@type": "FAQPage",
-      "@id": "https://juliaturbasova.ru/#faq",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "Как проходят консультации?",
-          "acceptedAnswer": {"@type": "Answer", "text": "Консультации проходят онлайн в Яндекс Телемосте. Ссылка придёт в бот, через который вы записались."}
-        },
-        {
-          "@type": "Question",
-          "name": "Сколько длится сессия и сколько она стоит?",
-          "acceptedAnswer": {"@type": "Answer", "text": "Диагностическая консультация — 60 минут, 1000 ₽; регулярная сессия — 60 минут, 1500 ₽; расширенная — 80 минут, 2000 ₽."}
-        },
-        {
-          "@type": "Question",
-          "name": "Когда нужно платить?",
-          "acceptedAnswer": {"@type": "Answer", "text": "В течение 15 минут после бронирования внесите 50% стоимости и пришлите скриншот в бот. Иначе время освободится. Остаток оплатите после консультации."}
-        },
-        {
-          "@type": "Question",
-          "name": "Можно ли отменить или перенести консультацию?",
-          "acceptedAnswer": {"@type": "Answer", "text": "Да. Отмена или перенос бесплатны, если вы сообщите не позднее чем за 24 часа до начала. Более поздние изменения согласуем индивидуально."}
-        },
-        {
-          "@type": "Question",
-          "name": "Как быстро вы ответите?",
-          "acceptedAnswer": {"@type": "Answer", "text": "Отвечаю в течение дня"}
-        },
-        {
-          "@type": "Question",
-          "name": "Это экстренная помощь?",
-          "acceptedAnswer": {"@type": "Answer", "text": "Нет. Онлайн-консультации не заменяют экстренную помощь. Если вам или кому-то рядом угрожает опасность, позвоните по единому номеру экстренных служб 112 (в России) или обратитесь в местную экстренную службу."}
-        }
-      ]
-    }
-  ]
-}
-</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Julia Turbasova · Online counselling for adults</title>
+  <meta name="description" content="Private online counselling with Julia Turbasova for adults dealing with anxiety, burnout and change. View fees and choose a time for a video session.">
+  <link rel="canonical" href="https://juliaturbasova.ru/">
+  <meta property="og:title" content="Julia Turbasova · Online counselling">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://juliaturbasova.ru/">
+  <meta property="og:image" content="https://juliaturbasova.ru/images/og-cover.jpg">
+  <meta name="theme-color" content="#faf8ef">
+  <link rel="icon" href="/images/favicon.svg">
+  <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css?v=3">
+  <script defer src="/js/booking.js?v=3"></script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[
+    {"@type":"ProfessionalService","name":"Julia Turbasova","url":"https://juliaturbasova.ru/","makesOffer":[
+      {"@type": "Offer","description":"Initial consultation, 60 minutes","price":1000,"priceCurrency":"RUB"},
+      {"@type": "Offer","description":"Regular session, 60 minutes","price":1500,"priceCurrency":"RUB"},
+      {"@type": "Offer","description":"Extended session, 80 minutes","price":2000,"priceCurrency":"RUB"}
+    ]},
+    {"@type":"FAQPage","mainEntity":[
+      {"@type":"Question","name":"Where do we meet?","acceptedAnswer":{"@type":"Answer","text":"We meet by video on Yandex Telemost. Your booking bot sends a link 15 minutes before the session."}},
+      {"@type":"Question","name":"Can I change my booking?","acceptedAnswer":{"@type":"Answer","text":"Open My bookings in the bot to reschedule or cancel. Cancellation is free with at least 24 hours’ notice."}}
+    ]}
+  ]}
+  </script>
 </head>
 <body>
-<a class="skip" href="#booking" data-i18n="skip">К записи</a>
-
-<header class="nav-wrap">
-  <nav class="glass glass-dark nav" aria-label="Основная навигация">
-    <a class="brand" href="#top">
-      <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <g fill="#FFFDF6">
-          <ellipse cx="32" cy="16.5" rx="5.2" ry="9.5"/>
-          <ellipse cx="32" cy="16.5" rx="5.2" ry="9.5" transform="rotate(45 32 32)"/>
-          <ellipse cx="32" cy="16.5" rx="5.2" ry="9.5" transform="rotate(90 32 32)"/>
-          <ellipse cx="32" cy="16.5" rx="5.2" ry="9.5" transform="rotate(135 32 32)"/>
-          <ellipse cx="32" cy="16.5" rx="5.2" ry="9.5" transform="rotate(180 32 32)"/>
-          <ellipse cx="32" cy="16.5" rx="5.2" ry="9.5" transform="rotate(225 32 32)"/>
-          <ellipse cx="32" cy="16.5" rx="5.2" ry="9.5" transform="rotate(270 32 32)"/>
-          <ellipse cx="32" cy="16.5" rx="5.2" ry="9.5" transform="rotate(315 32 32)"/>
-        </g>
-        <circle cx="32" cy="32" r="7.5" fill="#EAC463"/>
-      </svg>
-      <span data-i18n="logo">Турбасова Юлия</span>
-    </a>
-    <button class="nav-toggle" aria-expanded="false" aria-controls="menu" aria-label="Меню" data-i18n-aria="nav_menu"><span></span><span></span></button>
-    <div class="menu" id="menu">
-      <a href="#about" data-i18n="nav_about">Обо мне</a>
-      <a href="#methods" data-i18n="nav_methods">Методы</a>
-      <a href="#pricing" data-i18n="nav_pricing">Цены</a>
-      <a href="#contacts" data-i18n="nav_contacts">Контакты</a>
-      <div class="lang" role="group" aria-label="Language">
-        <button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button>
-      </div>
-      <a class="btn btn-primary btn-sm" href="#booking" data-i18n="nav_booking">Запись</a>
-    </div>
-  </nav>
+<svg width="0" height="0" aria-hidden="true" class="filter">
+  <filter id="paper" color-interpolation-filters="sRGB">
+    <!-- Fade only the near-white studio backdrop. -->
+    <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -6 -6 -6 17.9 0"/>
+  </filter>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap">
+  <a href="/" class="brand"><img src="/images/favicon.svg" width="42" height="42" alt="">Julia Turbasova</a>
+  <nav aria-label="Main"><a href="#about">About me</a><a href="#sessions">Sessions &amp; fees</a><a href="#faq">FAQ</a></nav>
+  <a class="button" href="#sessions">Book a session <span aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 15L15 3M4 3H15V14" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></span></a>
 </header>
-
-<main id="top">
-<section class="hero">
-  <picture class="bg" data-parallax="0.06"><source srcset="images/meadow-hero-750.webp 750w, images/meadow-hero-1200.webp 1200w, images/meadow-hero.webp 1920w" sizes="(min-width: 1440px) 1920px, (min-width: 800px) 1200px, 750px" type="image/webp"><img src="images/meadow-hero.jpg" srcset="images/meadow-hero-750.jpg 750w, images/meadow-hero-1200.jpg 1200w, images/meadow-hero.jpg 1920w" sizes="(min-width: 1440px) 1920px, (min-width: 800px) 1200px, 750px" alt="" width="1920" height="1200" fetchpriority="high"></picture>
-  <div class="hero-inner">
-    <div class="hero-copy">
-      <h1 class="display" data-i18n="hero_title">Юлия Турбасова — психолог.</h1>
-      <p class="lead" data-i18n="hero_subtitle">Мне важно, чтобы рядом со мной вам было спокойно и безопасно. Я не оцениваю, не тороплю и не навязываю готовых ответов — мы разбираемся вместе, в вашем темпе.</p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="#booking" data-i18n="hero_cta">Записаться на консультацию</a>
-        <a class="btn btn-glass" href="#about" data-i18n="hero_more">Познакомиться</a>
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <div class="intro">
+        <p class="eyebrow">Online counselling for adults</p>
+        <h1>A little room<br>to <em>breathe.</em></h1>
+        <p>I’m Julia, a counselling psychologist. I help people work through anxiety, burnout and life changes, one conversation at a time.</p>
+        <div class="actions"><a class="button" href="#sessions">Find a time <span aria-hidden="true">↓</span></a><a class="text" href="#about">Get to know me</a></div>
       </div>
-      <a id="nextSlot" class="next-slot" href="#booking" hidden></a>
+      <div class="portrait">
+        <svg viewBox="0 0 90 60" aria-hidden="true"><path d="M4 32q18 0 25 15Q33 27 50 23M53 9q12 2 16 13Q73 9 86 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <img src="/images/julia-1.webp" alt="Julia Turbasova" width="680" height="1362" fetchpriority="high">
+      </div>
     </div>
-    <figure class="portrait blob-a">
-      <picture><source srcset="images/julia-1-420.webp 420w, images/julia-1.webp 680w" sizes="(max-width:760px) 420px, 680px" type="image/webp"><img src="images/julia-1.jpg" srcset="images/julia-1-420.jpg 420w, images/julia-1.jpg 680w" sizes="(max-width:760px) 420px, 680px" width="680" height="1362" alt="Юлия Турбасова" data-i18n-alt="hero_img_alt"></picture>
-    </figure>
-  </div>
-</section>
-
-<p class="strip" data-i18n="strip">Без оценок. Без спешки. В вашем темпе.</p>
-
-<section id="pricing" class="sec">
-  <div class="wrap">
-    <h2 class="h2" data-reveal data-i18n="pricing_title">Честная стоимость без допродаж</h2>
-    <p class="sub" data-reveal data-i18n="pricing_intro">Никаких пакетов и «выгодных» предложений с подвохом. Я не продаю оптовые сессии, потому что уважаю ваше право решать, сколько встреч вам нужно. Вы платите только за то, что используете — с полным фокусом на вашу задачу.</p>
-    <div class="grid3">
-      <article class="card" data-reveal>
-        <div class="pills"><span class="pill" data-i18n="price1_duration">60 минут</span><span class="pill" data-i18n="format">Онлайн</span></div>
-        <h3 data-i18n="price1_title">Диагностическая консультация</h3>
-        <p data-i18n="price1_text">Первая встреча: знакомимся, обсуждаем запрос и поймём, подходим ли мы друг другу.</p>
-        <p class="price" data-i18n="price1_price">1000 ₽</p>
-        <a class="link" href="#booking" data-format="diag" data-i18n="book_this">Выбрать время</a>
-      </article>
-      <article class="card card-feat" data-reveal>
-        <div class="pills"><span class="pill" data-i18n="price2_duration">60 минут</span><span class="pill" data-i18n="format">Онлайн</span></div>
-        <h3 data-i18n="price2_title">Регулярные сессии</h3>
-        <p data-i18n="price2_text">Для точечного разбора конкретной ситуации или когда нужна свежая опора.</p>
-        <p class="price" data-i18n="price2_price">1500 ₽</p>
-        <a class="link" href="#booking" data-format="regular" data-i18n="book_this">Выбрать время</a>
-      </article>
-      <article class="card" data-reveal>
-        <div class="pills"><span class="pill" data-i18n="price3_duration">80 минут</span><span class="pill" data-i18n="format">Онлайн</span></div>
-        <h3 data-i18n="price3_title">Расширенная сессия</h3>
-        <p data-i18n="price3_text">Глубокое погружение в сложные запросы без оглядки на часы.</p>
-        <p class="price" data-i18n="price3_price">2000 ₽</p>
-        <a class="link" href="#booking" data-format="extended" data-i18n="book_this">Выбрать время</a>
-      </article>
-    </div>
-    <p class="note" data-i18n="pricing_note">В течение 15 минут после бронирования внесите 50% стоимости и пришлите скриншот в бот. Иначе время освободится. Остаток оплатите после консультации.</p>
-  </div>
-</section>
-
-<section class="statement">
-  <picture class="bg" data-parallax="0.09"><source srcset="images/meadow-statement-750.webp 750w, images/meadow-statement-1200.webp 1200w, images/meadow-statement.webp 1920w" sizes="(min-width: 1600px) 1920px, (min-width: 800px) 1200px, 750px" type="image/webp"><img src="images/meadow-statement.jpg" srcset="images/meadow-statement-750.jpg 750w, images/meadow-statement-1200.jpg 1200w, images/meadow-statement.jpg 1920w" sizes="(min-width: 1600px) 1920px, (min-width: 800px) 1200px, 750px" alt="" width="1920" height="1100" loading="lazy" decoding="async"></picture>
-  <div class="blob-panel blob-b" data-reveal>
-    <p data-i18n="statement">Помогаю находить опоры внутри себя и постепенно выстраивать жизнь, в которой вам будет легче дышать.</p>
-  </div>
-</section>
-
-<section id="about" class="sec about">
-  <div class="wrap two">
-    <figure class="portrait blob-c" data-reveal>
-      <picture><source srcset="images/julia-2-480.webp 480w, images/julia-2.webp 780w" sizes="(max-width:760px) 480px, 780px" type="image/webp"><img src="images/julia-2.jpg" srcset="images/julia-2-480.jpg 480w, images/julia-2.jpg 780w" sizes="(max-width:760px) 480px, 780px" width="780" height="1165" alt="Юлия Турбасова" loading="lazy" decoding="async" data-i18n-alt="hero_img_alt"></picture>
-    </figure>
-    <div data-reveal>
-      <h2 class="h2" data-i18n="about_title">Обо мне</h2>
-      <p class="sub" data-i18n-html="hero_text">В работе опираюсь на признанные психологические подходы, но главное для меня — это живой контакт и ваше состояние. Помогаю находить опоры внутри себя, лучше понимать свои чувства и постепенно выстраивать жизнь, в которой вам будет легче дышать.<br><br>Работаю онлайн по всему миру.</p>
-      <h3 class="h3" data-i18n="education_title">Образование</h3>
-      <p data-i18n="education_intro">Постоянно учусь и повышаю квалификацию.</p>
-      <ul class="plain">
-        <li data-i18n="education_base">Саратовский государственный университет имени Н. Г. Чернышевского (СГУ), факультет психологии.</li>
-        <li data-i18n="education_mupp">Международный университет профессиональной переподготовки (МУПП) «психолог консультант»</li>
-        <li data-i18n="education_additional">Регулярные супервизии и профильные курсы (в работе — подходы КПТ и гештальт-подхода).</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section id="methods" class="sec sec-sage">
-  <div class="wrap">
-    <h2 class="h2" data-reveal data-i18n="methods_title">Не просто разговор по душам</h2>
-    <p class="sub" data-reveal data-i18n="methods_subtitle">Я опираюсь на признанные психологические подходы, а не на обещания быстрого результата</p>
-    <div class="grid2">
-      <article class="card flat" data-reveal><h3 data-i18n="method1_title">Когнитивно-поведенческий подход (КПТ)</h3><p data-i18n="method1_text">Будем учиться замечать автоматические мысли, которые усиливают тревогу и апатию, и искать более опорные способы реагирования.</p></article>
-      <article class="card flat" data-reveal><h3 data-i18n="method2_title">Экзистенциальный подход</h3><p data-i18n="method2_text">Помогу найти собственные смыслы и опоры, особенно в периоды кризисов.</p></article>
-      <article class="card flat" data-reveal><h3 data-i18n="method3_title">Техники осознанности (mindfulness)</h3><p data-i18n="method3_text">Исследуем способы лучше замечать тревогу и справляться с ней через простые практики присутствия.</p></article>
-      <article class="card flat" data-reveal><h3 data-i18n="method4_title">Творческие техники</h3><p data-i18n="method4_text">Мягкие творческие упражнения — даже если вы не умеете рисовать.</p></article>
-    </div>
-    <p class="note" data-i18n="methods_note">Все техники адаптированы под онлайн-формат и только для индивидуальной работы.</p>
-  </div>
-</section>
-
-<section id="steps" class="sec">
-  <div class="wrap">
-    <h2 class="h2" data-reveal data-i18n="steps_title">Как проходит запись</h2>
-    <ol class="steps">
-      <li data-reveal><b>1</b><span data-i18n="step1">Выберите дату и время в календаре ниже.</span></li>
-      <li data-reveal><b>2</b><span data-i18n="step2">Подтвердите запись в Telegram-боте и дайте согласие на обработку данных.</span></li>
-      <li data-reveal><b>3</b><span data-i18n="step3">Время закрепляется после подтверждения в боте. За 15 минут до начала бот пришлёт ссылку на видеовстречу. В течение 15 минут после бронирования внесите 50% стоимости и пришлите скриншот в бот. Иначе время освободится. Остаток оплатите после консультации.</span></li>
-    </ol>
-  </div>
-</section>
-
-<section id="quiz" class="sec sec-sage">
-  <div class="wrap narrow">
-    <h2 class="h2" data-reveal data-i18n="quiz_title">Подходит ли вам терапия?</h2>
-    <p class="sub" data-reveal data-i18n="quiz_sub">Четыре коротких вопроса — без диагнозов и ярлыков, просто чтобы понять, с чего начать.</p>
-    <div id="quizBox" class="quiz card" data-reveal>
-      <div class="quiz-progress" aria-hidden="true"><span id="quizBar"></span></div>
-      <div id="quizStep" aria-live="polite"></div>
-      <noscript><p>Для опроса и календаря нужен JavaScript. <a href="https://t.me/juliaturbasovabot">Записаться в Telegram</a>.</p></noscript>
-    </div>
-  </div>
-</section>
-
-<section id="faq" class="sec sec-cream">
-  <div class="wrap narrow">
-    <h2 class="h2" data-reveal data-i18n="faq_title">Частые вопросы</h2>
-    <details data-reveal><summary data-i18n="faq1_q">Как проходят консультации?</summary><p data-i18n="contacts_format">Консультации проходят онлайн в Яндекс Телемосте. Ссылка придёт в бот, через который вы записались.</p></details>
-    <details data-reveal><summary data-i18n="faq2_q">Сколько длится сессия и сколько она стоит?</summary><p data-i18n="faq2_a">Диагностическая консультация — 60 минут, 1000 ₽; регулярная сессия — 60 минут, 1500 ₽; расширенная — 80 минут, 2000 ₽.</p></details>
-    <details data-reveal><summary data-i18n="faq3_q">Когда нужно платить?</summary><p data-i18n="pricing_note">В течение 15 минут после бронирования внесите 50% стоимости и пришлите скриншот в бот. Иначе время освободится. Остаток оплатите после консультации.</p></details>
-    <details data-reveal><summary data-i18n="faq_cancel_q">Можно ли отменить или перенести консультацию?</summary><p data-i18n="faq_cancel_a">Да. Отмена или перенос бесплатны, если вы сообщите не позднее чем за 24 часа до начала. Более поздние изменения согласуем индивидуально.</p></details>
-    <details data-reveal><summary data-i18n="faq4_q">Как быстро вы ответите?</summary><p data-i18n="contacts_response">Отвечаю в течение дня</p></details>
-    <details data-reveal><summary data-i18n="faq5_q">Это экстренная помощь?</summary><p data-i18n="faq5_a">Нет. Онлайн-консультации не заменяют экстренную помощь. Если вам или кому-то рядом угрожает опасность, позвоните по единому номеру экстренных служб 112 (в России) или обратитесь в местную экстренную службу.</p></details>
-  </div>
-</section>
-
-<section id="booking" class="booking">
-  <picture class="bg" data-parallax="0.05"><source srcset="images/meadow-final-750.webp 750w, images/meadow-final-1200.webp 1200w, images/meadow-final.webp 1600w" sizes="100vw" type="image/webp"><img src="images/meadow-final.jpg" srcset="images/meadow-final-750.jpg 750w, images/meadow-final-1200.jpg 1200w, images/meadow-final.jpg 1600w" sizes="100vw" alt="" width="1600" height="900" loading="lazy" decoding="async"></picture>
-  <div class="shade" aria-hidden="true"></div>
-  <div class="wrap">
-    <h2 class="h2 on-dark" data-reveal data-i18n="booking_title">Онлайн-запись</h2>
-    <p class="sub on-dark" data-reveal data-i18n="booking_subtitle">Выберите свободные дату и время, затем подтвердите запись в Telegram-боте.</p>
-    <div class="glass glass-dark panel" data-reveal>
-      <div id="syncBanner" class="banner" role="status" hidden></div>
-      <button type="button" id="formatChip" class="format-chip" hidden></button>
-      <div class="booking-grid">
-        <div class="cal">
-          <div class="cal-head"><button class="icon-btn" id="prevMonth" aria-label="Предыдущий месяц" data-i18n-aria="cal_prev">‹</button><strong id="monthLabel"></strong><button class="icon-btn" id="nextMonth" aria-label="Следующий месяц" data-i18n-aria="cal_next">›</button></div>
-          <div class="cal-grid" id="calDays"></div>
-          <div id="calendar" class="cal-grid"></div>
-        </div>
-        <div>
-          <p id="slotsTitle" class="slots-title" data-i18n="booking_select_date">Выберите дату, чтобы увидеть доступное время</p>
-          <div id="slots" class="slots" role="group"></div>
-          <div id="channelPick" class="channel-pick" hidden>
-            <p id="selectedInfo" class="selected"></p>
-            <p id="channelNote" class="hint" role="status"></p>
-            <div class="bot-links">
-              <a id="botTg" class="btn btn-primary" href="https://t.me/juliaturbasovabot" target="_blank" rel="noopener noreferrer" data-i18n="bot_telegram">Записаться через Telegram</a>
-            </div>
-            <p class="hint" data-i18n="bot_privacy">Согласие на обработку персональных данных вы дадите в боте перед подтверждением записи.</p>
-            <p class="hint"><span data-i18n="privacy_pre">Подробнее —</span> <a href="docs/privacy.html" target="_blank" rel="noopener" data-i18n="footer_privacy">Политика обработки персональных данных</a></p>
-          </div>
-          <p id="formError" class="error" role="alert" hidden></p>
+  </section>
+  <section id="sessions" class="wrap block">
+    <p class="eyebrow">Sessions &amp; fees</p>
+    <h2>Book a session</h2>
+    <div class="planner">
+      <fieldset id="formats">
+        <legend>1. Choose a session</legend>
+        <label><input type="radio" name="format" value="diag" checked><span><strong>Initial consultation</strong>60 minutes</span><b>1,000 ₽</b></label>
+        <label><input type="radio" name="format" value="regular"><span><strong>Regular session</strong>60 minutes</span><b>1,500 ₽</b></label>
+        <label><input type="radio" name="format" value="extended"><span><strong>Extended session</strong>80 minutes</span><b>2,000 ₽</b></label>
+        <p id="description">New here? We’ll talk about what brought you here and see if working together feels right.</p>
+      </fieldset>
+      <div class="schedule">
+        <div class="row"><h3>2. Pick a time</h3><button id="refresh" type="button">Refresh</button></div>
+        <noscript><style>#formats,#refresh,.row{display:none}.planner{display:block}</style>Enable JavaScript to choose a time or <a href="https://t.me/juliaturbasovabot">book in Telegram</a>.</noscript>
+        <p id="status" role="status"></p>
+        <div id="dates" role="group" aria-label="Available dates"></div>
+        <div id="times" role="group" aria-label="Available start times"></div>
+        <div id="review" hidden>
+          <strong id="selection"></strong>
+          <p>For adults 18+. Tap Start in Telegram to review consent and confirm the time. Send proof of your 50% deposit within 15 minutes to keep it. Your booking is confirmed after review.</p>
+          <a class="button" id="telegram">Continue in Telegram <span aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 15L15 3M4 3H15V14" stroke="currentColor" stroke-width="1.7" fill="none"/></svg></span></a>
         </div>
       </div>
     </div>
-  </div>
-</section>
-
-<section id="contacts" class="sec">
-  <div class="wrap">
-    <h2 class="h2" data-reveal data-i18n="contacts_title">Напишите мне — чтобы начать</h2>
-    <p class="sub" data-reveal data-i18n="contacts_subtitle">Удобные способы связи — без нервов и долгих ожиданий.</p>
-    <div class="chips" data-reveal>
-      <a class="btn btn-glass-light" href="https://t.me/psycho_julia" target="_blank" rel="noopener noreferrer" data-i18n="contact_tg">Написать в Telegram</a>
-      <a class="btn btn-glass-light" href="https://t.me/juliaturbasovabot" target="_blank" rel="noopener noreferrer" data-i18n="contact_bot">Записаться через бот</a>
-      <a class="btn btn-glass-light" href="https://vk.com/write1105786199" target="_blank" rel="noopener noreferrer" data-i18n="contact_vk">Написать в ВК</a>
+    <p class="note">All sessions are by video. Selecting a time here doesn’t reserve it. <a href="https://t.me/psycho_julia">Ask Julia a question</a><span id="channels"></span></p>
+  </section>
+  <section class="about" id="about">
+    <div class="wrap split">
+      <img src="/images/julia-2.webp" srcset="/images/julia-2-480.webp 480w, /images/julia-2.webp 780w" sizes="(max-width:700px) 70vw, 370px" loading="lazy" width="780" height="1165" alt="Julia sitting on a chair">
+      <div>
+        <p class="eyebrow">About me</p>
+        <h2>Hi, I’m Julia.</h2>
+        <p>Sometimes the hardest part is finding words for what’s going on. You can come to our first session with a specific question or simply a sense that something needs to change.</p>
+        <p>We might trace the thoughts that keep you awake, practise setting a boundary or explore what matters to you after a big change. I draw on cognitive behavioural and existential approaches.</p>
+        <p>I studied psychology at Saratov State University and trained in counselling at the International University of Professional Retraining. I take part in regular supervision.</p>
+        <a class="text" href="https://t.me/psycho_julia">Message me on Telegram</a>
+      </div>
     </div>
-    <h3 class="h3" data-reveal data-i18n="channels_title">Каналы</h3>
-    <div class="chips" data-reveal>
-      <a class="btn btn-glass-light" href="https://t.me/berezhny_dialog" target="_blank" rel="noopener noreferrer" data-i18n="channel_tg">Telegram-канал</a>
-      <a class="btn btn-glass-light" href="https://vk.ru/club240296520" target="_blank" rel="noopener noreferrer" data-i18n="channel_vk">ВК-группа</a>
+  </section>
+  <section class="wrap split block" id="faq">
+    <div><p class="eyebrow">FAQ</p><h2>Before we meet</h2></div>
+    <div>
+      <details><summary>Where do we meet?</summary>We meet by video on Yandex Telemost. Your booking bot sends a link 15 minutes before the session. Find a quiet, private space and check your microphone and camera.</details>
+      <details><summary>How do I pay?</summary>Follow the payment instructions in the bot. You have 15 minutes to send a screenshot of your 50% deposit. Your time stays reserved during review. Pay the balance after the session and send the second screenshot in the same chat.</details>
+      <details><summary>Can I change my booking?</summary>Open My bookings in the bot to reschedule or cancel. Cancellation is free with at least 24 hours’ notice. For later changes, please contact me directly.</details>
+      <details><summary>Who can book?</summary>I work with adults aged 18 and over. Counselling cannot replace medical or emergency care. If you’re in immediate danger, call your local emergency number (112 in Russia).</details>
     </div>
-  </div>
-</section>
+  </section>
 </main>
-
-<footer class="footer">
-  <div class="wrap">
-    <p data-i18n-html="footer">©2026 Турбасова Юлия Игоревна, самозанятая. ИНН 110307177705<br>Индивидуальные онлайн-консультации. С любовью к делу.<br><a href="mailto:juliaturbasova@yandex.ru">juliaturbasova@yandex.ru</a></p>
-    <nav class="legal" aria-label="Legal">
-      <a href="docs/terms.html" data-i18n="footer_terms">Условия использования сайта</a>
-      <a href="docs/privacy.html" data-i18n="footer_privacy">Политика обработки персональных данных</a>
-      <a href="docs/consent.html" data-i18n="footer_consent">Согласие на обработку персональных данных</a>
-      <a href="docs/cookies.html" data-i18n="footer_cookies">Cookie и аналитика</a>
-      <button type="button" id="cookieSettings" data-i18n="cookie_settings">Настройки cookie</button>
-    </nav>
-  </div>
-</footer>
-
-<div id="cookieBar" class="glass glass-light cookie" role="dialog" aria-label="Cookie" hidden>
-  <p><span data-i18n="cookie_text">Мы используем Яндекс.Метрику для статистики посещений — только с вашего согласия. Необходимые данные (например, выбранный язык) сохраняются без согласия.</span> <a href="docs/cookies.html" data-i18n="more">Подробнее</a></p>
-  <div><button class="btn btn-primary btn-sm" id="cookieAccept" data-i18n="cookie_accept">Разрешить</button> <button class="btn btn-glass-light btn-sm" id="cookieDecline" data-i18n="cookie_decline">Отклонить</button></div>
-</div>
+<footer><div class="wrap">
+  <a href="mailto:juliaturbasova@yandex.ru">juliaturbasova@yandex.ru</a>
+  <nav aria-label="Legal"><a href="/docs/privacy.html">Privacy</a><a href="/docs/consent.html">Consent</a><a href="/docs/terms.html">Terms</a><a href="/docs/cookies.html">Cookies</a></nav>
+  <small>© Julia Turbasova · Self-employed · Tax ID 110307177705</small>
+</div></footer>
 </body>
 </html>

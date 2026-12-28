@@ -1,9 +1,10 @@
 """Admin (psychologist) handlers."""
 
 import asyncio
+import html
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import datetime
 from urllib.parse import urlparse
 
 from aiogram import Bot, F, Router
@@ -18,7 +19,6 @@ from bot.handlers import (
     booking_channel,
     client_label,
     notify_client,
-    safe_send,
     safe_send_many,
     web_contact,
 )
@@ -74,8 +74,8 @@ async def _edit_message(
 def _windows_text(date: str) -> str:
     windows = db.get_availability(DB_PATH, date)
     if not windows:
-        return "Рабочих окон пока нет."
-    lines = ["Рабочие окна:"]
+        return "No working hours yet."
+    lines = ["Working hours:"]
     lines.extend(f"• {start}–{end}" for start, end in windows)
     return "\n".join(lines)
 
@@ -87,15 +87,15 @@ def _schedule_text(date: str) -> str:
         "",
         _windows_text(date),
         "",
-        "<b>Записи:</b>",
+        "<b>Bookings:</b>",
     ]
     if bookings:
         for booking in bookings:
             channel = booking_channel(booking)
             if booking.get("pii_purged_at"):
-                suffix = " — данные удалены"
+                suffix = " — data erased"
             elif channel == "web":
-                suffix = " — сайт"
+                suffix = " — website"
             elif channel == "telegram" and booking.get("tg_id") is not None:
                 suffix = f" (Telegram ID {booking['tg_id']})"
             else:
@@ -109,13 +109,13 @@ def _schedule_text(date: str) -> str:
         lines.extend(
             [
                 "",
-                "💬 Нажмите на имя клиента, чтобы открыть профиль и написать ему "
-                "лично. Клиентам VK/MAX напишет бот при отмене; клиентам с "
-                "сайта (🌐) пишите по указанным контактам.",
+                "💬 Tap a client’s name to open their profile and contact them "
+                "directly. Clients on VK/MAX will receive cancellation messages from the bot; for "
+                "website clients (🌐) use the contact details provided.",
             ]
         )
     else:
-        lines.append("• нет")
+        lines.append("• none")
 
     return "\n".join(lines)
 
@@ -123,7 +123,7 @@ def _schedule_text(date: str) -> str:
 async def _show_hours_prompt(callback: CallbackQuery, date: str) -> None:
     await _edit_message(
         callback,
-        f"📅 {format_date_label(date)}\n\nВыберите, как добавить рабочие часы:",
+        f"📅 {format_date_label(date)}\n\nChoose how to add working hours:",
         keyboards.hours_keyboard(date),
     )
 
@@ -142,7 +142,7 @@ async def _show_schedule(callback: CallbackQuery, date: str) -> None:
 async def cmd_admin(message: Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer(
-        "⚙️ Админ-меню:",
+        "⚙️ Admin menu:",
         reply_markup=keyboards.admin_menu_keyboard(),
     )
 
@@ -152,22 +152,22 @@ async def admin_menu(callback: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     await _edit_message(
         callback,
-        "⚙️ Админ-меню:",
+        "⚙️ Admin menu:",
         keyboards.admin_menu_keyboard(),
     )
     await callback.answer()
 
 
 ERASE_USAGE = (
-    "🗑 <b>Удаление данных</b>\n\n"
-    "Команда: <code>/erase &lt;код заявки | id заявки | tg_id&gt;</code>\n\n"
-    "Примеры:\n"
-    "• <code>/erase A7K9Q2</code> — заявка по коду;\n"
-    "• <code>/erase id:42</code> — заявка по id;\n"
-    "• <code>/erase tg:123456789</code> — все данные Telegram-клиента.\n\n"
-    "Если без префикса значение подходит и к заявке, и к клиенту, бот ничего "
-    "не удалит и попросит уточнить. Действие необратимо: персональные поля "
-    "стираются, активные записи отменяются, уведомления обрабатываются."
+    "🗑 <b>Data deletion</b>\n\n"
+    "Command: <code>/erase &lt;booking code | booking ID | tg_id&gt;</code>\n\n"
+    "Examples:\n"
+    "• <code>/erase A7K9Q2</code> — booking by code;\n"
+    "• <code>/erase id:42</code> — booking by id;\n"
+    "• <code>/erase tg:123456789</code> — all data for Telegram client.\n\n"
+    "If an unprefixed value matches both a booking and a client, the bot will "
+    "ask for clarification before deleting anything. This cannot be undone: personal fields "
+    "will be erased, active bookings cancelled, and notifications processed."
 )
 
 
@@ -187,17 +187,17 @@ async def cmd_erase(message: Message, bot: Bot) -> None:
         if exc.matches:
             options = ", ".join(f"<code>/erase {m}</code>" for m in exc.matches)
             await message.answer(
-                "⚠️ Идентификатор неоднозначен. Ничего не удалено. "
-                f"Уточните: {options}",
+                "⚠️ Ambiguous identifier. Nothing deleted. "
+                f"Specify: {options}",
                 parse_mode="HTML",
             )
         else:
             await message.answer(
-                "ℹ️ Ничего не найдено: проверьте код заявки, id заявки или tg_id."
+                "ℹ️ No match: check the booking code, booking ID or tg_id."
             )
         return
     except Exception:  # noqa: BLE001 - DB errors must not crash the bot
-        await message.answer("❌ Ошибка базы данных. Ничего не удалено. Попробуйте позже.")
+        await message.answer("❌ Database error. Nothing deleted. Try again later.")
         return
 
     try:
@@ -209,17 +209,17 @@ async def cmd_erase(message: Message, bot: Bot) -> None:
             bot, DB_PATH, BOT_RETENTION_DAYS, max_attempts=3
         )
     except Exception:  # noqa: BLE001
-        await message.answer("❌ Ошибка базы данных при удалении. Проверьте логи.")
+        await message.answer("❌ Database error during deletion. Check logs.")
         return
 
     kind_label = {
-        "ref": "заявка по коду",
-        "id": "заявка по id",
-        "tg": "Telegram-клиент",
-    }.get(result["kind"], "запись")
+        "ref": "booking by code",
+        "id": "booking by id",
+        "tg": "Telegram client",
+    }.get(result["kind"], "booking")
     await message.answer(
-        f"✅ Удалено: {kind_label}. Обработано записей: {len(result['bookings'])}. "
-        "Персональные поля стёрты; история слотов сохранена без данных клиента."
+        f"✅ Deleted: {kind_label}. Bookings processed: {len(result['bookings'])}. "
+        "Personal fields erased; slot history kept without client data."
     )
 
 
@@ -239,7 +239,7 @@ async def show_hours_dates(callback: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     await _edit_message(
         callback,
-        "📅 Выберите дату, чтобы добавить рабочие часы:",
+        "📅 Choose a date to add working hours:",
         keyboards.admin_dates_keyboard(_dates(), "adate"),
     )
     await callback.answer()
@@ -249,7 +249,7 @@ async def show_hours_dates(callback: CallbackQuery, state: FSMContext) -> None:
 async def choose_hours_date(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not _is_valid_date(parts[1]):
-        await callback.answer("Некорректная дата", show_alert=True)
+        await callback.answer("Invalid date", show_alert=True)
         return
 
     await _show_hours_prompt(callback, parts[1])
@@ -260,7 +260,7 @@ async def choose_hours_date(callback: CallbackQuery) -> None:
 async def add_more_hours(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not _is_valid_date(parts[1]):
-        await callback.answer("Некорректная дата", show_alert=True)
+        await callback.answer("Invalid date", show_alert=True)
         return
 
     await _show_hours_prompt(callback, parts[1])
@@ -271,7 +271,7 @@ async def add_more_hours(callback: CallbackQuery) -> None:
 async def add_full_day(callback: CallbackQuery, state: FSMContext) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not _is_valid_date(parts[1]):
-        await callback.answer("Некорректная дата", show_alert=True)
+        await callback.answer("Invalid date", show_alert=True)
         return
 
     await state.clear()
@@ -279,15 +279,15 @@ async def add_full_day(callback: CallbackQuery, state: FSMContext) -> None:
     try:
         db.add_availability(DB_PATH, date, WORK_START, WORK_END)
     except ValueError:
-        await callback.answer("Не удалось добавить часы", show_alert=True)
+        await callback.answer("Could not add hours", show_alert=True)
         return
 
     await _edit_message(
         callback,
-        f"✅ Добавлено: {WORK_START}–{WORK_END}\n\n{_windows_text(date)}",
+        f"✅ Added: {WORK_START}–{WORK_END}\n\n{_windows_text(date)}",
         keyboards.hours_added_keyboard(date),
     )
-    await callback.answer("Рабочие часы добавлены")
+    await callback.answer("Working hours added")
 
 
 @router.callback_query(F.data.startswith("hours_custom|"))
@@ -297,7 +297,7 @@ async def ask_custom_hours(
 ) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not _is_valid_date(parts[1]):
-        await callback.answer("Некорректная дата", show_alert=True)
+        await callback.answer("Invalid date", show_alert=True)
         return
 
     date = parts[1]
@@ -306,8 +306,8 @@ async def ask_custom_hours(
     await _edit_message(
         callback,
         f"📅 {format_date_label(date)}\n\n"
-        "Введите рабочие часы в формате HH:MM-HH:MM\n"
-        "Например: 10:00-14:00",
+        "Enter working hours in this format HH:MM-HH:MM\n"
+        "Example: 10:00-14:00",
         keyboards.cancel_keyboard(),
     )
     await callback.answer()
@@ -319,7 +319,7 @@ async def process_custom_hours(message: Message, state: FSMContext) -> None:
     date = data.get("date")
     if not date:
         await state.clear()
-        await message.answer("Не удалось определить дату. Начните заново: /admin")
+        await message.answer("Could not determine date. Please start again: /admin")
         return
 
     raw_value = (message.text or "").strip()
@@ -331,7 +331,7 @@ async def process_custom_hours(message: Message, state: FSMContext) -> None:
     match = _HOURS_PATTERN.fullmatch(normalized)
     if match is None:
         await message.answer(
-            "❌ Неверный формат. Введите часы как HH:MM-HH:MM, например 10:00-14:00."
+            "❌ Invalid format. Enter hours as HH:MM-HH:MM, for example 10:00-14:00."
         )
         return
 
@@ -342,7 +342,7 @@ async def process_custom_hours(message: Message, state: FSMContext) -> None:
         and 0 <= start_minute < 60
         and 0 <= end_minute < 60
     ):
-        await message.answer("❌ Некорректное время. Используйте часы 00–23 и минуты 00–59.")
+        await message.answer("❌ Invalid time. Use hours 00–23 and minutes 00–59.")
         return
 
     start = f"{start_hour:02d}:{start_minute:02d}"
@@ -351,12 +351,12 @@ async def process_custom_hours(message: Message, state: FSMContext) -> None:
     try:
         db.add_availability(DB_PATH, date, start, end)
     except ValueError:
-        await message.answer("❌ Начало должно быть раньше окончания. Попробуйте ещё раз.")
+        await message.answer("❌ Start must be before end. Try again.")
         return
 
     await state.clear()
     await message.answer(
-        f"✅ Добавлено: {start}–{end}\n\n{_windows_text(date)}",
+        f"✅ Added: {start}–{end}\n\n{_windows_text(date)}",
         reply_markup=keyboards.hours_added_keyboard(date),
     )
 
@@ -369,7 +369,7 @@ async def show_schedule_dates(
     await state.clear()
     await _edit_message(
         callback,
-        "📆 Выберите дату расписания:",
+        "📆 Choose a date to view:",
         keyboards.admin_dates_keyboard(_dates(), "sadate"),
     )
     await callback.answer()
@@ -379,7 +379,7 @@ async def show_schedule_dates(
 async def show_schedule_for_date(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not _is_valid_date(parts[1]):
-        await callback.answer("Некорректная дата", show_alert=True)
+        await callback.answer("Invalid date", show_alert=True)
         return
 
     await _show_schedule(callback, parts[1])
@@ -390,24 +390,24 @@ async def show_schedule_for_date(callback: CallbackQuery) -> None:
 async def admin_cancel_booking(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not parts[1].isdigit():
-        await callback.answer("Некорректные данные", show_alert=True)
+        await callback.answer("Invalid input", show_alert=True)
         return
 
     booking_id = int(parts[1])
     booking = db.get_booking(DB_PATH, booking_id)
     if booking is None:
-        await callback.answer("Запись не найдена", show_alert=True)
+        await callback.answer("Booking not found", show_alert=True)
         return
     if booking["status"] != "active":
-        await callback.answer("Запись уже отменена", show_alert=True)
+        await callback.answer("Booking already cancelled", show_alert=True)
         return
 
     await _edit_message(
         callback,
-        "Отменить запись?\n\n"
-        f"📅 Дата: {format_date_label(booking['date'])} ({booking['date']})\n"
-        f"🕘 Время: {booking['time']}\n"
-        f"Клиент: {client_label(booking)}",
+        "Cancel booking?\n\n"
+        f"📅 Date: {format_date_label(booking['date'])} ({booking['date']})\n"
+        f"🕘 Time: {booking['time']}\n"
+        f"Client: {client_label(booking)}",
         keyboards.admin_cancel_confirm_keyboard(booking_id, booking["date"]),
         parse_mode="HTML",
     )
@@ -418,26 +418,25 @@ async def admin_cancel_booking(callback: CallbackQuery) -> None:
 async def confirm_admin_cancel_booking(callback: CallbackQuery, bot: Bot) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not parts[1].isdigit():
-        await callback.answer("Некорректные данные", show_alert=True)
+        await callback.answer("Invalid input", show_alert=True)
         return
 
     booking_id = int(parts[1])
     booking = db.get_booking(DB_PATH, booking_id)
     if booking is None:
-        await callback.answer("Запись не найдена", show_alert=True)
+        await callback.answer("Booking not found", show_alert=True)
         return
     if booking["status"] != "active":
-        await callback.answer("Запись уже отменена", show_alert=True)
+        await callback.answer("Booking already cancelled", show_alert=True)
         return
 
     success, meeting_id = db.cancel_booking_with_meeting(DB_PATH, booking_id)
     if not success:
-        await callback.answer("Не удалось отменить запись", show_alert=True)
+        await callback.answer("Could not cancel booking", show_alert=True)
         return
 
     # Cancel Telemost meeting immediately if it exists
     if meeting_id:
-        import aiohttp
         from bot import telemost
         async with telemost.session() as session:
             cancelled = await telemost.cancel_conference(session, str(meeting_id))
@@ -447,15 +446,15 @@ async def confirm_admin_cancel_booking(callback: CallbackQuery, bot: Bot) -> Non
     date = booking["date"]
     label = format_date_label(date)
     await _show_schedule(callback, date)
-    await callback.answer("Запись отменена")
+    await callback.answer("Booking cancelled")
 
     if booking_channel(booking) == "web":
         # Website client: the bot cannot message them, so show the admin who to tell.
         await safe_send_many(
             bot,
             ADMIN_IDS,
-            f"⚠️ Отменена запись с сайта ({label}, {booking['time']}). "
-            "Бот не может написать этому клиенту — сообщите ему об отмене сами:\n"
+            f"⚠️ Website booking cancelled ({label}, {booking['time']}). "
+            "The bot cannot contact this client — please notify them directly:\n"
             f"{web_contact(booking)}",
             parse_mode="HTML",
             booking_id=booking_id,
@@ -466,19 +465,19 @@ async def confirm_admin_cancel_booking(callback: CallbackQuery, bot: Bot) -> Non
     delivered = await notify_client(
         bot,
         booking,
-        "❌ Ваша запись отменена администратором.\n\n"
-        f"📅 Дата: {label}\n"
-        f"🕘 Время: {booking['time']} (по Москве)\n\n"
-        "Вы можете выбрать другое время в разделе «Записаться».",
+        "❌ The administrator cancelled your booking.\n\n"
+        f"📅 Date: {label}\n"
+        f"🕘 Time: {booking['time']} (Moscow time)\n\n"
+        "Choose another time under “Book a session”.",
         kind="admin_cancelled",
     )
     if not delivered:
         await safe_send_many(
             bot,
             ADMIN_IDS,
-            f"⚠️ Запись №{booking_id} отменена, но уведомить клиента в "
-            f"{channels.label(booking_channel(booking))} не удалось. "
-            "Свяжитесь с клиентом вручную.",
+            f"⚠️ Booking #{booking_id} cancelled, but the notification to the client on "
+            f"{channels.label(booking_channel(booking))} failed. "
+            "Contact the client directly.",
             booking_id=booking_id,
             kind="admin_cancelled",
         )
@@ -489,7 +488,7 @@ async def show_close_dates(callback: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     await _edit_message(
         callback,
-        "🚫 Выберите дату, которую нужно закрыть:",
+        "🚫 Choose a date to close:",
         keyboards.admin_dates_keyboard(_dates(), "cddate"),
     )
     await callback.answer()
@@ -499,16 +498,16 @@ async def show_close_dates(callback: CallbackQuery, state: FSMContext) -> None:
 async def confirm_close_day(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not _is_valid_date(parts[1]):
-        await callback.answer("Некорректная дата", show_alert=True)
+        await callback.answer("Invalid date", show_alert=True)
         return
 
     date = parts[1]
     bookings = db.get_bookings_for_date(DB_PATH, date)
     await _edit_message(
         callback,
-        f"🚫 Закрыть день {format_date_label(date)} ({date})?\n\n"
-        "Будут удалены все рабочие окна и отменены все активные записи.\n"
-        f"Активных записей: {len(bookings)}",
+        f"🚫 Close day {format_date_label(date)} ({date})?\n\n"
+        "All working hours will be removed and all active bookings cancelled.\n"
+        f"Active bookings: {len(bookings)}",
         keyboards.close_confirm_keyboard(date),
     )
     await callback.answer()
@@ -518,16 +517,16 @@ async def confirm_close_day(callback: CallbackQuery) -> None:
 async def confirm_close_from_list(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not _is_valid_date(parts[1]):
-        await callback.answer("Некорректная дата", show_alert=True)
+        await callback.answer("Invalid date", show_alert=True)
         return
 
     date = parts[1]
     bookings = db.get_bookings_for_date(DB_PATH, date)
     await _edit_message(
         callback,
-        f"🚫 Закрыть день {format_date_label(date)} ({date})?\n\n"
-        "Будут удалены все рабочие окна и отменены все активные записи.\n"
-        f"Активных записей: {len(bookings)}",
+        f"🚫 Close day {format_date_label(date)} ({date})?\n\n"
+        "All working hours will be removed and all active bookings cancelled.\n"
+        f"Active bookings: {len(bookings)}",
         keyboards.close_confirm_keyboard(date),
     )
     await callback.answer()
@@ -537,7 +536,7 @@ async def confirm_close_from_list(callback: CallbackQuery) -> None:
 async def close_day(callback: CallbackQuery, bot: Bot) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not _is_valid_date(parts[1]):
-        await callback.answer("Некорректная дата", show_alert=True)
+        await callback.answer("Invalid date", show_alert=True)
         return
 
     date = parts[1]
@@ -554,24 +553,24 @@ async def close_day(callback: CallbackQuery, bot: Bot) -> None:
         delivered = await notify_client(
             bot,
             booking,
-            "❌ Ваша запись отменена: администратор закрыл этот день.\n\n"
-            f"📅 Дата: {label}\n"
-            f"🕘 Время: {booking['time']}\n\n"
-            "Приносим извинения за неудобства. Вы можете записаться на другое время.",
+            "❌ Your booking was cancelled: the administrator closed this day.\n\n"
+            f"📅 Date: {label}\n"
+            f"🕘 Time: {booking['time']}\n\n"
+            "Sorry for the inconvenience. You can book another time.",
             kind="day_closed",
         )
         if not delivered:
             unreachable.append(booking)
 
-    text = f"✅ День {label} ({date}) закрыт.\nОтменено записей: {len(cancelled)}."
+    text = f"✅ Day {label} ({date}) closed.\nBookings cancelled: {len(cancelled)}."
     if web_clients:
         text += (
-            "\n\n⚠️ Клиентам с сайта бот написать не может — сообщите им сами:\n"
+            "\n\n⚠️ The bot cannot message website clients — contact them directly:\n"
             + "\n".join(f"• {b['time']} — {web_contact(b)}" for b in web_clients)
         )
     if unreachable:
         text += (
-            "\n\n⚠️ Не удалось уведомить клиентов VK/MAX — напишите им вручную:\n"
+            "\n\n⚠️ Could not notify clients VK/MAX — contact them directly:\n"
             + "\n".join(
                 f"• {b['time']} — {client_label(b)}" for b in unreachable
             )
@@ -582,82 +581,82 @@ async def close_day(callback: CallbackQuery, bot: Bot) -> None:
         keyboards.admin_menu_keyboard(),
         parse_mode="HTML",
     )
-    await callback.answer("День закрыт")
+    await callback.answer("Day closed")
 
 
 # ------------------------------------------------------------------ meetings
 MEETING_STATE_LABELS = {
-    None: "⏳ ещё не создана",
-    "": "⏳ ещё не создана",
-    "creating": "⏳ создаётся",
-    "created": "✅ создана",
-    "failed": "⚠️ ошибка, будет повтор",
-    "failed_final": "❌ ошибка, попытки исчерпаны",
-    "ambiguous": "⚠️ неоднозначно, нужна проверка",
-    "auth_error": "❌ ошибка авторизации",
-    "late": "⌛ пропущено (началось)",
+    None: "⏳ not yet created",
+    "": "⏳ not yet created",
+    "creating": "⏳ creating",
+    "created": "✅ created",
+    "failed": "⚠️ error, will retry",
+    "failed_final": "❌ error, retry limit reached",
+    "ambiguous": "⚠️ uncertain, review needed",
+    "auth_error": "❌ authentication error",
+    "late": "⌛ skipped (started)",
 }
 
 MEETING_USAGE = (
-    "🎥 <b>Встречи в Яндекс Телемосте</b>\n\n"
-    "Ссылка создаётся автоматически за 15 минут до консультации и уходит "
-    "клиенту в его канал.\n\n"
-    "<code>/meeting</code> — состояние встреч на сегодня и завтра\n"
-    "<code>/meeting retry ID</code> — повторить создание\n"
-    "<code>/meeting resolve ID https://…</code> — сохранить ссылку, созданную вручную\n"
-    "<code>/meeting resend ID</code> — отправить сохранённую ссылку ещё раз\n\n"
-    f"Телемост: {'токен задан' if telemost.is_configured() else '❌ TELEMOST_OAUTH_TOKEN не задан'}\n"
-    f"VK: {'включён' if channels.is_enabled('vk') else 'выключен'}\n"
-    f"MAX: {'включён' if channels.is_enabled('max') else 'выключен'}"
+    "🎥 <b>Yandex Telemost meetings</b>\n\n"
+    "Links are generated automatically 15 minutes before each session and sent "
+    "to the client on their platform.\n\n"
+    "<code>/meeting</code> — meeting status for today and tomorrow\n"
+    "<code>/meeting retry ID</code> — retry creation\n"
+    "<code>/meeting resolve ID https://…</code> — save a manually created link\n"
+    "<code>/meeting resend ID</code> — resend a saved link\n\n"
+    f"Telemost: {'token set' if telemost.is_configured() else '❌ TELEMOST_OAUTH_TOKEN not set'}\n"
+    f"VK: {'enabled' if channels.is_enabled('vk') else 'disabled'}\n"
+    f"MAX: {'enabled' if channels.is_enabled('max') else 'disabled'}"
 )
 
 
 def _meeting_lines(booking: dict) -> str:
     state = booking.get("meeting_state")
     label = MEETING_STATE_LABELS.get(state, str(state))
-    link = "ссылка отправлена" if booking.get("link_sent_at") else "ссылка не отправлена"
+    link = "link sent" if booking.get("link_sent_at") else "link not sent"
     if booking.get("link_error"):
-        link += f" (ошибка: {booking['link_error'][:60]})"
+        link += f" (error: {html.escape(booking['link_error'][:60])})"
     attempts = int(booking.get("meeting_attempts") or 0)
     text = (
-        f"\n<b>№{booking['id']}</b> · {format_date_label(booking['date'])} "
+        f"\n<b>#{booking['id']}</b> · {format_date_label(booking['date'])} "
         f"{booking['time']} · {channels.label(booking_channel(booking))}\n"
         f"{client_label(booking)}\n"
-        f"{label}, попыток: {attempts}; {link}"
+        f"{label}, attempts: {attempts}; {link}"
     )
     if booking.get("meeting_url"):
         text += f"\n{booking['meeting_url']}"
     if booking.get("meeting_error"):
-        text += f"\nОшибка: {booking['meeting_error'][:100]}"
+        text += f"\nError: {html.escape(booking['meeting_error'][:100])}"
     return text
 
 
 def _meetings_report() -> tuple[str, InlineKeyboardMarkup]:
     days = upcoming_dates(2)
     bookings = db.active_bookings_between(DB_PATH, days[0], days[-1])
-    lines = ["🎥 <b>Встречи: сегодня и завтра</b>", ""]
+    lines = ["🎥 <b>Meetings: today and tomorrow</b>", ""]
     builder_rows: list[list[tuple[str, str]]] = []
     for booking in bookings:
         lines.append(_meeting_lines(booking))
         state = booking.get("meeting_state") or ""
         if booking.get("meeting_url") and not booking.get("link_sent_at"):
-            builder_rows.append([(f"📤 Отправить №{booking['id']}", f"mlink|{booking['id']}")])
+            builder_rows.append([(f"📤 Send #{booking['id']}", f"mlink|{booking['id']}")])
         elif booking.get("meeting_url"):
-            builder_rows.append([(f"🔁 Ещё раз №{booking['id']}", f"mlink|{booking['id']}")])
+            builder_rows.append([(f"🔁 Again #{booking['id']}", f"mlink|{booking['id']}")])
         elif state in {"failed", "failed_final", "auth_error", ""}:
-            builder_rows.append([(f"🔁 Повторить №{booking['id']}", f"mretry|{booking['id']}")])
+            builder_rows.append([(f"🔁 Retry #{booking['id']}", f"mretry|{booking['id']}")])
     if not bookings:
-        lines.append("Активных записей нет.")
+        lines.append("No active bookings.")
     lines.append("")
     lines.append(
-        "Для неоднозначных встреч автоповтор отключён: проверьте конференции "
-        "в Телемосте и при необходимости используйте <code>/meeting resolve</code>."
+        "Automatic retries disabled for uncertain meetings: check meetings "
+        "in Telemost and if needed use <code>/meeting resolve</code>."
     )
 
     from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup as Markup
 
     rows = [[InlineKeyboardButton(text=text, callback_data=data)] for text, data in builder_rows]
-    rows.append([InlineKeyboardButton(text="⬅️ В меню", callback_data="admin|menu")])
+    rows.append([InlineKeyboardButton(text="⬅️ Menu", callback_data="admin|menu")])
     return "\n".join(lines), Markup(inline_keyboard=rows)
 
 
@@ -681,10 +680,10 @@ async def cmd_meeting(message: Message) -> None:
     booking_id = int(parts[2])
     booking = await asyncio.to_thread(db.get_booking_full, DB_PATH, booking_id)
     if not booking:
-        await message.answer("Запись не найдена.")
+        await message.answer("Booking not found.")
         return
     if booking.get("status") != "active":
-        await message.answer("Запись не активна — встреча не нужна.")
+        await message.answer("Booking is inactive — no meeting needed.")
         return
 
     if action == "retry":
@@ -695,15 +694,15 @@ async def cmd_meeting(message: Message) -> None:
     if action == "resolve":
         if len(parts) < 4:
             await message.answer(
-                "Укажите ссылку: <code>/meeting resolve ID https://…</code>",
+                "Provide a link: <code>/meeting resolve ID https://…</code>",
                 parse_mode="HTML",
             )
             return
         url = parts[3].strip()
         if not _is_telemost_url(url):
             await message.answer(
-                "Ссылка должна быть https://…telemost.yandex.ru/… "
-                "Ссылки других сервисов не принимаются."
+                "Link must be https://…telemost.yandex.ru/… "
+                "Other services are not supported."
             )
             return
         await asyncio.to_thread(
@@ -712,44 +711,44 @@ async def cmd_meeting(message: Message) -> None:
         db.add_admin_event(
             DB_PATH,
             "meeting_manual",
-            f"ℹ️ Для записи №{booking_id} сохранена ссылка, созданная вручную. "
-            "Клиент получит её автоматически в ближайшем цикле планировщика.",
+            f"ℹ️ Saved a manual link for booking #{booking_id}. "
+            "The scheduler will send it on its next run.",
             booking_id=booking_id,
         )
         await message.answer(
-            "✅ Ссылка сохранена. Планировщик отправит её клиенту автоматически.",
+            "✅ Link saved. The scheduler will send it to the client automatically.",
         )
         return
 
     if action == "resend":
         if not booking.get("meeting_url"):
             await message.answer(
-                "У записи нет сохранённой ссылки. Используйте /meeting retry или "
+                "No saved link for this booking. Use /meeting retry or "
                 "/meeting resolve."
             )
             return
         await asyncio.to_thread(db.reset_link, DB_PATH, booking_id)
         await message.answer(
-            "✅ Отправка ссылки запланирована. Планировщик повторит её в "
-            "ближайшем цикле."
+            "✅ Link delivery scheduled. The scheduler will retry on its "
+            "next run."
         )
 
 
 def _retry_meeting_sync(booking: dict) -> tuple[bool, str]:
     if booking.get("meeting_url"):
         return False, (
-            "У записи уже есть ссылка. Чтобы отправить её снова, используйте "
+            "This booking already has a link. To resend it, use "
             "/meeting resend."
         )
     if (booking.get("meeting_state") or "") == "ambiguous":
         return False, (
-            "⚠️ Результат прошлого запроса неоднозначен: встреча могла быть "
-            "создана. Автоповтор заблокирован. Проверьте конференции в "
-            "Телемосте: если встречи нет — /meeting retry после проверки, "
-            "если есть — /meeting resolve ID <ссылка>."
+            "⚠️ Previous request returned an uncertain result: a meeting may have been "
+            "created. Automatic retry blocked. Check meetings in "
+            "Telemost: if there is no meeting — /meeting retry after checking, "
+            "if a meeting exists — /meeting resolve ID <link>."
         )
     db.reset_meeting(DB_PATH, int(booking["id"]))
-    return True, "✅ Создание встречи запланировано. Планировщик выполнит его в ближайшем цикле."
+    return True, "✅ Meeting creation scheduled. The scheduler will create it on its next run."
 
 
 def _is_telemost_url(url: str) -> bool:
@@ -787,7 +786,7 @@ def _payment_stage_parts(callback: CallbackQuery) -> tuple[int, str] | None:
 async def confirm_payment(callback: CallbackQuery, bot: Bot) -> None:
     parsed = _payment_stage_parts(callback)
     if parsed is None:
-        await callback.answer("Некорректные данные", show_alert=True)
+        await callback.answer("Invalid input", show_alert=True)
         return
     booking_id, stage = parsed
     booking = db.payment_booking(DB_PATH, booking_id)
@@ -801,13 +800,13 @@ async def confirm_payment(callback: CallbackQuery, bot: Bot) -> None:
         valid_states = ["awaiting_final", "final_submitted"]
     
     if booking is None or booking.get("payment_state") not in valid_states:
-        await callback.answer("Статус оплаты уже изменился — обновите сообщение", show_alert=True)
+        await callback.answer("Payment status changed — refresh the message", show_alert=True)
         return
 
     if not db.mark_payment_verified(DB_PATH, booking_id, stage):
-        await callback.answer("Статус записи изменился. Обновите сообщение.", show_alert=True)
+        await callback.answer("Booking status changed. Refresh the message.", show_alert=True)
         return
-    await callback.answer("✅ Оплата подтверждена, уведомление отправлено клиенту")
+    await callback.answer("✅ Payment confirmed")
     if callback.message is not None:
         try:
             await callback.message.edit_reply_markup(reply_markup=None)
@@ -817,18 +816,18 @@ async def confirm_payment(callback: CallbackQuery, bot: Bot) -> None:
     if stage == "prepay":
         fmt = booking.get("format")
         fmt_labels = {
-            "diag": "Диагностическая консультация (60 минут)",
-            "regular": "Регулярная сессия (60 минут)",
-            "extended": "Расширенная сессия (80 минут)",
+            "diag": "Initial consultation (60 minutes)",
+            "regular": "Regular session (60 minutes)",
+            "extended": "Extended session (80 minutes)",
         }
         total = payment.FORMAT_PRICES.get(fmt or "", payment.FORMAT_PRICES["regular"])
         remaining = total - total // 2
         caption = (
-            "✅ <b>Оплата подтверждена — вы записаны!</b>\n\n"
-            f"📅 {format_date_label(booking['date'])}, {booking['time']} (время по Москве)\n"
-            f"📋 Формат: {fmt_labels.get(fmt or '', 'Регулярная сессия (60 минут)')}\n\n"
-            f"💳 Остаток {remaining} ₽ оплатите после сессии по тем же реквизитам, что и предоплату.\n"
-            "📎 Файл добавит встречу в календарь, чтобы вы её не пропустили."
+            "✅ <b>Payment confirmed — you are booked!</b>\n\n"
+            f"📅 {format_date_label(booking['date'])}, {booking['time']} (Moscow time)\n"
+            f"📋 Format: {fmt_labels.get(fmt or '', 'Regular session (60 minutes)')}\n\n"
+            f"💳 Pay the remaining {remaining} ₽ after the session using the same details as for the deposit.\n"
+            "📎 Use the attached file to add this meeting to your calendar, as a reminder."
         )
         # Send ICS for Telegram channel
         sent = False
@@ -841,29 +840,29 @@ async def confirm_payment(callback: CallbackQuery, bot: Bot) -> None:
             await _notify_payment_client(
                 bot,
                 booking,
-                "✅ Оплата подтверждена — вы записаны!\n\n"
-                f"📅 {format_date_label(booking['date'])}, {booking['time']} (время по Москве)\n"
-                f"📋 Формат: {fmt_labels.get(fmt or '', 'Регулярная сессия (60 минут)')}\n\n"
-                f"💳 Остаток {remaining} ₽ оплатите после сессии по тем же реквизитам, что и предоплату:\n"
+                "✅ Payment confirmed — you are booked!\n\n"
+                f"📅 {format_date_label(booking['date'])}, {booking['time']} (Moscow time)\n"
+                f"📋 Format: {fmt_labels.get(fmt or '', 'Regular session (60 minutes)')}\n\n"
+                f"💳 Pay the remaining {remaining} ₽ after the session using the same details as for the deposit:\n"
                 f"{payment._details_text()}\n"
-                "Пришлите скриншот оплаты сюда же.",
+                "Send your payment screenshot here.",
             )
         return
 
-    await _notify_payment_client(bot, booking, "✅ Оплата подтверждена полностью. Спасибо!")
+    await _notify_payment_client(bot, booking, "✅ Payment confirmed in full. Thank you!")
     fmt = booking.get("format")
     fmt_labels = {
-        "diag": "Диагностическая консультация (60 минут)",
-        "regular": "Регулярная сессия (60 минут)",
-        "extended": "Расширенная сессия (80 минут)",
+        "diag": "Initial consultation (60 minutes)",
+        "regular": "Regular session (60 minutes)",
+        "extended": "Extended session (80 minutes)",
     }
     total = payment.FORMAT_PRICES.get(fmt or "", payment.FORMAT_PRICES["regular"])
     package = (
-        "🧾 <b>Оплата завершена — сформируйте чек в «Мой налог»</b>\n\n"
-        f"Клиент: {client_label(booking)}\n"
-        f"Запись №{booking_id}, {format_date_label(booking['date'])} {booking['time']} (время по Москве)\n"
-        f"Формат: {fmt_labels.get(fmt or '', 'Регулярная сессия (60 минут)')}\n"
-        f"Сумма итого: {total} ₽"
+        "🧾 <b>Payment complete — issue a receipt in “My Tax”</b>\n\n"
+        f"Client: {client_label(booking)}\n"
+        f"Booking #{booking_id}, {format_date_label(booking['date'])} {booking['time']} (Moscow time)\n"
+        f"Format: {fmt_labels.get(fmt or '', 'Regular session (60 minutes)')}\n"
+        f"Total: {total} ₽"
     )
     for admin_id in ADMIN_IDS:
         try:
@@ -883,7 +882,7 @@ async def confirm_payment(callback: CallbackQuery, bot: Bot) -> None:
 async def reject_payment(callback: CallbackQuery, bot: Bot) -> None:
     parsed = _payment_stage_parts(callback)
     if parsed is None:
-        await callback.answer("Некорректные данные", show_alert=True)
+        await callback.answer("Invalid input", show_alert=True)
         return
     booking_id, stage = parsed
     booking = db.payment_booking(DB_PATH, booking_id)
@@ -897,13 +896,13 @@ async def reject_payment(callback: CallbackQuery, bot: Bot) -> None:
         valid_states = ["awaiting_final", "final_submitted"]
     
     if booking is None or booking.get("payment_state") not in valid_states:
-        await callback.answer("Скриншот ещё не был отправлен — отклонять нечего", show_alert=True)
+        await callback.answer("No screenshot submitted yet — nothing to reject", show_alert=True)
         return
 
     if not db.mark_payment_rejected(DB_PATH, booking_id, stage):
-        await callback.answer("Статус записи изменился. Обновите сообщение.", show_alert=True)
+        await callback.answer("Booking status changed. Refresh the message.", show_alert=True)
         return
-    await callback.answer("Скриншот отклонён")
+    await callback.answer("Screenshot rejected")
     if callback.message is not None:
         try:
             await callback.message.edit_reply_markup(reply_markup=None)
@@ -912,18 +911,18 @@ async def reject_payment(callback: CallbackQuery, bot: Bot) -> None:
     current = db.payment_booking(DB_PATH, booking_id)
     if not current or current["status"] != "active":
         return  # Expiry already queued a notification.
-    stage_label = "предоплаты" if stage == "prepay" else "оплаты остатка"
+    stage_label = "deposit" if stage == "prepay" else "balance payment"
     await _notify_payment_client(
         bot,
         booking,
-        f"❌ Скриншот {stage_label} не принят.\n\n"
-        "Не удалось распознать сумму или реквизиты на изображении.\n"
-        "Пожалуйста, пришлите чёткий скриншот оплаты ещё раз.\n\n"
-        "Убедитесь, что на скриншоте видно:\n"
-        "• Сумма перевода\n"
-        "• Реквизиты получателя\n"
-        "• Дата и время операции\n"
-        "• Статус «Успешно»",
+        f"❌ Screenshot rejected for {stage_label}.\n\n"
+        "We could not read the amount or payment details in the image.\n"
+        "Please send a clearer payment screenshot.\n\n"
+        "Make sure the screenshot shows:\n"
+        "• Transfer amount\n"
+        "• Recipient details\n"
+        "• Transaction date and time\n"
+        "• Status “Successful”",
     )
 
 
@@ -931,25 +930,25 @@ async def reject_payment(callback: CallbackQuery, bot: Bot) -> None:
 async def receipt_issued(callback: CallbackQuery, bot: Bot) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not parts[1].isdigit():
-        await callback.answer("Некорректные данные", show_alert=True)
+        await callback.answer("Invalid input", show_alert=True)
         return
     booking_id = int(parts[1])
     booking = db.payment_booking(DB_PATH, booking_id)
     if booking:
         booking_id = booking["id"]
     if booking is None or booking.get("receipt_issued_at"):
-        await callback.answer("Чек уже отмечен", show_alert=True)
+        await callback.answer("Receipt already marked as issued", show_alert=True)
         return
 
     db.mark_receipt_issued(DB_PATH, booking_id)
-    await callback.answer("Чек отмечен как выданный")
+    await callback.answer("Receipt marked as issued")
     if callback.message is not None:
         try:
             await callback.message.edit_reply_markup(reply_markup=None)
         except Exception:  # noqa: BLE001
             pass
     await _notify_payment_client(
-        bot, booking, "Спасибо! Чек сформирован — отправим его вам в ближайшее время."
+        bot, booking, "Thank you! Receipt created — we will send it shortly."
     )
 
 
@@ -964,11 +963,11 @@ async def show_meetings(callback: CallbackQuery) -> None:
 async def retry_meeting_callback(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not parts[1].isdigit():
-        await callback.answer("Некорректные данные", show_alert=True)
+        await callback.answer("Invalid input", show_alert=True)
         return
     booking = await asyncio.to_thread(db.get_booking_full, DB_PATH, int(parts[1]))
     if not booking:
-        await callback.answer("Запись не найдена", show_alert=True)
+        await callback.answer("Booking not found", show_alert=True)
         return
     _ok, text = await asyncio.to_thread(_retry_meeting_sync, booking)
     await callback.answer()
@@ -980,15 +979,15 @@ async def retry_meeting_callback(callback: CallbackQuery) -> None:
 async def resend_link_callback(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
     if len(parts) != 2 or not parts[1].isdigit():
-        await callback.answer("Некорректные данные", show_alert=True)
+        await callback.answer("Invalid input", show_alert=True)
         return
     booking = await asyncio.to_thread(db.get_booking_full, DB_PATH, int(parts[1]))
     if not booking or not booking.get("meeting_url"):
-        await callback.answer("Ссылки нет", show_alert=True)
+        await callback.answer("No link", show_alert=True)
         return
     await asyncio.to_thread(db.reset_link, DB_PATH, int(parts[1]))
-    await callback.answer("Отправка запланирована")
+    await callback.answer("Delivery scheduled")
     if isinstance(callback.message, Message):
         await callback.message.answer(
-            "✅ Планировщик отправит ссылку клиенту в ближайшем цикле."
+            "✅ The scheduler will send the link on its next run."
         )

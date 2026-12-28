@@ -1,8 +1,6 @@
 """HTTP smoke checks for the PHP endpoints against a seeded temp database.
 
-Run with the PHP built-in server up (see .github/workflows/ci.yml):
-    APP_ENV_FILE=/tmp/psy.env php -S 127.0.0.1:8765 -t site &
-    python3 tests/php_smoke.py
+Run with the release fixture using bash scripts/check.sh dist.
 
 Asserts: health shape (and strict=503 without a running bot), bot links
 exposure rules, and availability content for a seeded window with one
@@ -12,7 +10,6 @@ booked slot. No personal data is expected in any response.
 import json
 import os
 import re
-import sys
 import urllib.error
 import urllib.request
 

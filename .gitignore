@@ -34,3 +34,23 @@ watchdog.log
 *.key
 *_deploy_key
 *.bak
+
+# Private booking data, service state and deployment output
+*.sqlite*
+*.db-*
+*.db.*
+*.pem
+*.p12
+*.pid
+*.log.*
+*.stdout.*
+id_rsa*
+id_ed25519*
+.deploy_rev
+.deploy.lock
+spool/
+psy-backups/
+dist/
+playwright-report/
+test-results/
+.ruff_cache/

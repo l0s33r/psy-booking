@@ -64,5 +64,5 @@ def test_redact_filter_masks_message_and_traceback(monkeypatch):
 
 
 def test_redact_text_leaves_plain_text_unchanged():
-    text = "Запись №12 отменена, слот снова свободен"
+    text = "Booking #12 cancelled, slot available again"
     assert redact.redact_text(text) == text

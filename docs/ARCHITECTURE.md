@@ -1,175 +1,31 @@
-# Архитектура
+# Booking architecture
 
-Документ описывает, как устроены сайт, бот и общая база, какие инварианты
-поддерживаются и почему решения приняты именно такими.
+## Public site
 
-## Компоненты
+The browser loads semantic HTML, local fonts, CSS, SVG artwork, WebP portraits and one deferred JavaScript file. It requests availability and public messenger links in parallel. A two-minute expiry clears stale choices. Manual refresh, reconnection and returning to an older tab can reload data. There is no recurring browser timer fetching the calendar, third-party analytics or client storage.
 
-| Компонент | Технологии | Расположение | Роль |
-| --- | --- | --- | --- |
-| Лендинг | HTML, CSS, vanilla JS | `site/` | Публичная страница, календарь, кнопки ботов |
-| PHP API | PHP 8, PDO SQLite | `site/api/`, `app/bootstrap.php` | Доступность слотов, ссылки на ботов, webhook MAX, health-check |
-| Боты | Python 3.11+, aiogram 3, VK/MAX API | `tg_psy/` | Запись в Telegram/VK/MAX, админ-панель, уведомления, встречи Telemost |
-| База | SQLite (WAL) | `tg_psy/bookings.db` | Единый источник правды |
-
-Между сайтом и ботом нет сетевого взаимодействия: оба процесса открывают один и тот же
-файл базы. Это осознанный выбор в пользу простоты — нет отдельного backend-сервиса,
-очередей и деплоя API.
-
-## Поток «посетитель открывает календарь»
-
-1. `js/booking.js` запрашивает `GET /api/availability.php`.
-2. `api/_boot.php` находит `app/bootstrap.php` (через `APP_DIR` или стандартные пути)
-   и подключает его.
-3. `availability.php` читает рабочие окна за ближайшие `days_ahead` дней и активные
-   записи, режет окна на слоты по `slot_minutes` и убирает прошедшее время с учётом
-   `min_lead_minutes`.
-4. Ответ: `{rev, serverTime, days: {date: [{t, free}]}}` — без имён и контактов.
-5. Браузер сравнивает `rev` с текущим и отбрасывает ответ, если он старее: гонки
-   между вкладками и «догоняющие» ответы не приводят к показу устаревших слотов.
-6. Пока вкладка видима и блок записи на экране, календарь периодически обновляется
-   (интервал 8 с, экспоненциальный backoff до 30 с при ошибках). Если обновления
-   стабильно не проходят, выбор слотов блокируется с пояснением.
-
-## Поток «клиент записывается»
-
-Запись с сайта отключена намеренно: `POST /api/book.php` отвечает `410 booking_moved`.
-Посетитель выбирает слот в публичном календаре и подтверждает запись в своём боте:
-
-1. Сайт показывает кнопки каналов из `GET /api/links.php` (незаданный канал скрыт).
-2. В боте клиент проходит общий сценарий: дата → время → согласие → подтверждение.
-   Telegram идёт aiogram-хендлерами, VK и MAX — общим движком `channel_flow`.
-3. После согласия бот открывает транзакцию SQLite через `BEGIN IMMEDIATE`.
-   Он проверяет незавершённые платежи, рабочее окно и пересечения с активными
-   встречами. Шаг расписания равен 60 минутам, длительность зависит от формата.
-4. Бот сохраняет бронь. Уникальный индекс дополнительно защищает от совпадения
-   времени начала. Уведомление администратору отправляется отдельным шагом.
-5. Предоплата составляет 50%. После проверки администратором клиенту приходит
-   подтверждение. При переносе старая запись указывает на новую через `replaced_by`,
-   поэтому кнопки проверки платежа продолжают работать.
-6. Планировщик пропускает записи, ожидающие предоплаты или её проверки.
-   За 15 минут до встречи он создаёт конференцию в Телемосте и отправляет ссылку.
-   Остаток клиент оплачивает после встречи. До получения скриншота резерв действует 15 минут.
-
-## Ограничения бронирования
-
-На один аккаунт в каждом канале допускается одна запись с незавершённой оплатой.
-В течение скользящего часа можно создать или перенести неоплаченную бронь
-суммарно три раза. Отмена не возвращает попытку. Перенос сохраняет исходный
-срок. Срок хранится в SQLite в секундах Unix. Процесс бота проверяет его при
-запуске и каждые две секунды. Отмена и постановка уведомления в очередь атомарны.
-
-Скриншот, полученный до истечения срока, сохраняет бронь на время проверки.
-Если администратор отклонит его после истечения срока, место освободится.
-Ожидание окончательного расчёта после встречи не ограничено этим таймером.
-Записи прежней версии без срока проверяются вручную, поскольку ранее Telegram
-мог передать скриншот администратору без изменения статуса в базе.
-
-## Поток «бот доставляет уведомление»
-
-`background_loop` в `bot/main.py` раз в 3 секунды забирает готовые строки `outbox_due`
-и отправляет HTML-сообщение психологу. При ошибке `outbox_fail` увеличивает `attempts`
-и откладывает попытку по формуле `min(10 · 2^attempts, 900)` секунд. Успех фиксируется
-в `sent_at`. Очередь переживает перезапуск бота.
-
-Тот же цикл:
-
-- обновляет `meta.hb_work` (пульс процесса) и раз в 45 секунд проверяет Telegram,
-  записывая `meta.hb_telegram`;
-- периодически применяет retention персональных данных клиентов сайта и ботов
-  (`WEB_RETENTION_DAYS` / `BOT_RETENTION_DAYS`, модуль `privacy.py`).
-
-## Поток «психолог управляет расписанием»
-
-`/admin` доступен только ID из `ADMIN_ID` (фильтр `IsAdmin` на message и callback).
-
-- **Рабочие часы** — вставка строк в `availability`; можно несколько окон на день.
-- **Расписание** — окна + активные записи; имя Telegram-клиента — ссылка на профиль,
-  у клиентов VK/MAX показываются отображаемое имя и канал, у исторических веб-записей — контакты и код брони.
-- **Отмена** — `status = 'cancelled'`, слот освобождается, клиент получает уведомление в свой канал.
-- **Закрыть день** — удаление окон и отмена всех активных записей с уведомлением каждого клиента в его канале.
-
-## Схема базы
-
-```sql
-users(tg_id PK, name, created_at)
-
-availability(id PK, date, start, end)            -- рабочие окна, HH:MM
-
-bookings(id PK, tg_id, date, time, status,       -- 'active' | 'cancelled'
-         created_at,
-         source, channel, channel_user_id,       -- канал записи: telegram|vk|max|web
-         client_name, client_surname, phone, social, lang,
-         ref, idem_key, consent_version, consent_at, pii_purged_at,
-         meeting_* (состояние/создание/ссылка Telemost), link_* (доставка ссылки))
-
-channel_users(channel, user_id PK, name)         -- клиенты VK/MAX
-telegram_messages(id PK, booking_id, chat_id, message_id, kind)
-admin_events(id PK, booking_id, ...)             -- события для психолога вне Telegram
-
-outbox(id PK, booking_id, chat_id, created_at, attempts,
-       next_attempt_at, sent_at, last_error, UNIQUE(booking_id, chat_id))
-
-rate_limit(bucket, window, hits, PK(bucket, window))
-
-meta(key PK, value)                              -- rev, slot_minutes, days_ahead,
-                                                 -- min_lead_minutes, hb_work, hb_telegram
-```
-
-Индексы и триггеры:
-
-- `idx_bookings_active_slot (date, time) WHERE status = 'active'` — главный инвариант;
-- `idx_bookings_ref`, `idx_bookings_idem` — уникальность кода и ключа идемпотентности;
-- триггеры `rev_*` увеличивают `meta.rev` при изменении `availability` и `bookings`.
-
-### Миграции
-
-`db._migrate()` идемпотентен и только добавляет: недостающие колонки
-(`ALTER TABLE ... ADD COLUMN`, включая канальные и `meeting_*`/`link_*`) и новые таблицы.
-Существующие данные не удаляются, поэтому обновление ботов на работающей базе безопасно.
-
-## Конкурентность
-
-- Оба писателя используют SQLite в режиме WAL и `busy_timeout` (10 с в боте, 8 с в PHP).
-- Подтверждение записи в боте выполняется в транзакции с перепроверкой слота;
-  уникальный индекс остаётся последней линией защиты при гонках между каналами.
-- Чтение доступности не блокирует запись.
-
-## Отказоустойчивость
-
-| Сбой | Поведение |
+| Route | Responsibility |
 | --- | --- |
-| Канал клиента недоступен | Запись сохраняется, уведомление и ссылка ждёт очередь с повторами |
-| Бот упал | Календарь на сайте виден, но подтвердить запись негде; `health.php` показывает `bot.ok = false` |
-| База недоступна | API отвечает `503`, календарь блокирует выбор и показывает ошибку |
-| Два экземпляра бота | Второй завершается: `bot.lock` удерживается через `flock` |
-| Устаревший ответ API | Отбрасывается по `rev` и порядковому номеру запроса |
+| GET /api/availability.php | Read working windows and active bookings in one SQLite snapshot. Return a revision, server time, time zone, daily starts and extended-session eligibility. |
+| GET /api/links.php | Return configured public HTTPS messenger URLs. |
+| GET /api/health.php | Report database access, queue depth and heartbeats without personal details. Add `?strict=1` to check the worker, Telegram, scheduler and failed MAX spool entries. |
+| POST /api/max_webhook.php | Verify the shared header secret and queue bounded JSON updates outside the document root. |
+| /api/book.php | Return 410 for retired browser submissions. Earlier website bookings still have retention and notification support. |
 
-## Границы ответственности
+The Telegram link contains `book_YYYYMMDD_HHMM_format`. Supported formats are `diag`, `regular` and `extended`. The link carries no user identity or proof of consent. The handler validates the selection, identifies the sender from Telegram and asks for consent before creating the booking. VK and MAX share the conversation logic in `channel_flow.py`.
 
-- Сайт **не** отменяет записи: отмена — только из бота, чтобы психолог всегда знал о
-  изменении расписания.
-- Сайт **не** хранит лишнего: нет cookies для аналитики без согласия, нет сырых IP.
-- Исторические веб-записи (`source = 'web'`) ботом не пишутся: у них нет канала,
-  подтверждённого клиентом, поэтому психологу показываются контакты для ручной связи.
-- Юридические тексты и версия согласия (`CONSENT_VERSION`) синхронизированы в
-  `app/bootstrap.php`, `tg_psy/bot/config.py` и документах в `site/docs/`. При изменении
-  формулировок согласия версию нужно поднять в обоих местах кода и в документах.
+## One calendar
 
-## Тесты
+A single worker initialises SQLite and publishes its slot interval, horizon and lead time to the meta table. Both runtimes use Moscow wall time. The public grid uses a 60-minute step. Extended sessions occupy 80 minutes. Working windows may overlap, so starts are deduplicated. Adjacent intervals can touch at an endpoint. An appointment cannot cross a working window boundary or overlap another active booking.
 
-`pytest` в `tg_psy/` покрывает уровень данных и веб-интеграции:
+The write path in `bot/db.py` starts an immediate transaction, expires overdue holds and checks availability again. A partial unique index protects identical active starts. Interval checks under the write lock also protect overlapping starts. A move cancels and replaces in a single transaction. Failure rolls back the cancellation. Payment review follows the replacement chain.
 
-| Файл | Что проверяет |
-| --- | --- |
-| `test_db.py` | схема, миграции, пользователи, окна, записи, отмены |
-| `test_slots.py` | генерация и фильтрация слотов, прошедшее время |
-| `test_web.py` | доступность, атомарная запись, идемпотентность, rate limit, `outbox`, retention |
-| `test_admin_view.py` | представление расписания для админа |
-| `test_channels.py` / `test_channel_flow.py` | движок записи VK/MAX и адаптеры каналов |
-| `test_scheduler.py` / `test_telemost.py` | планировщик встреч и клиент Telemost |
-| `test_privacy.py` | retention и стирание персональных данных |
-| `test_migrations.py` / `test_main.py` / `test_deep_link.py` | миграции схемы, точка входа, deep links |
+## Confirmation and delivery
 
-Всего 119 тестов. PHP-эндпоинты (availability/links/health) в CI проверяются `php -l`;
-функциональную логику слотов и доступности покрывает `bot/web.py` как эталонная реализация.
+A new hold awaits the deposit. Submitting proof pauses expiry while an administrator reviews it. Rejection can release an expired hold. Approval leaves the balance due until the final payment is verified. Optional OCR helps read screenshots on VK and MAX. A person makes the payment decision. No card processing runs on this server.
+
+The scheduler handles reminders, waiting lists and meeting links. If meeting creation may have succeeded despite a timeout, the operator checks Telemost before retrying to avoid duplicate meetings. Outbound queues and Telegram notification records support retries and cleanup.
+
+## Data boundaries
+
+Only the site directory is public. The bot owns schema migration and booking writes. PHP needs access to the same SQLite file and its journal files. Keep the MAX spool, database, backups and logs private. Bot retention defaults to 30 days. Telegram may prevent removal of older messages. The operator must also manage provider-side copies, payment screenshots, receipts and backups. See the public [privacy policy](../site/docs/privacy.html) and [consent text](../site/docs/consent.html).

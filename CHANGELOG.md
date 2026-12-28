@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### English booking experience
+
+- Rebuilt the responsive booking site and translated the bot conversations and operator guides.
+- Added a packaged browser-to-bot check through payment review, rescheduling and cancellation.
+- Separated optional OCR from the runtime and hardened cron deployment.
+
+
 ### Added
 
 - This changelog, recording the current production state of the project as
@@ -66,21 +73,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Payments pass: 50% prepayment with screenshot proof and manual admin
   approval (Telegram photo forwarding with review buttons; VK/MAX photo
   parsing), optional OCR amount hint, manual «receipt issued» step for
-  Мой налог, payment state on bookings, prepayment line in the 24 h
+  My Tax, payment state on bookings, prepayment line in the 24 h
   reminder; cancelled bookings now also cancel their Telemost meeting.
   Metrika goals (`trackGoal`: bot_click/slot_selected/format_selected/
-  quiz_complete/book_click), meeting-link buttons in «Мои записи», daily
+  quiz_complete/book_click), meeting-link buttons in “My bookings”, daily
   `deploy/backup_db.py` with log rotation, and animation fixes (no floaty
   loop, pointer-fine parallax, language wave). Bot test suite: 179 tests.
 - Payment/ICS refinement: slot times are shown in Moscow time only (visitor
   timezone conversion removed); real OCR (RapidOCR, onnxruntime) now reads
   payment screenshots with a pytesseract fallback and amount matching;
   booking confirmation now happens only after the verified prepayment,
-  delivering the «Вы записаны» text and the `.ics` calendar file (TZID
-  Europe/Moscow, e.g. `Консультация_2026-12-16_1200.ics`) in one Telegram
+  delivering the “You are booked” text and the `.ics` calendar file (TZID
+  Europe/Moscow, e.g. `Consultation_2026-12-16_1200.ics`) in one Telegram
   message. Bot test suite: 180 tests.
 
-## Current state (documented 2026-10-23, rebuild commit `96fed0c`)
+## Historical baseline (documented 2026-10-23, rebuild commit `96fed0c`)
 
 ### Added
 

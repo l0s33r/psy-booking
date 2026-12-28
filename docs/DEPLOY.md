@@ -1,268 +1,54 @@
-# Развёртывание
+# Linux server deployment
 
-Инструкция для обычного Linux-хостинга с PHP и Python (подходит и VPS, и shared-хостинг
-с SSH). Пример путей — `/var/www/psychologist_site`; замените на свой каталог.
+The existing deployment uses a Linux hosting account with cron, PHP and one Python worker. The host pulls `main`. GitHub Pages is not involved. Keep the deployment branch protected and require CI on pull requests before merging. The cron job does not wait for push CI.
 
-## 1. Требования
+## Layout and prerequisites
 
-- PHP 8.0+ с `pdo_sqlite`, `mbstring`, `json`;
-- Python 3.11+, `python3-venv`, `pip`;
-- SQLite 3;
-- Apache с `mod_headers`, `mod_expires` (или nginx);
-- HTTPS-сертификат (Let's Encrypt);
-- исходящий доступ к `api.telegram.org` для бота.
+Use PHP 8.2 with PDO SQLite, Python 3.12 with venv and tzdata, Git, Bash, GNU tar, curl, flock and HTTPS. Set the web server document root to the contents of `site/`. Preserve `.htaccess` on Apache and allow the supplied directives. For nginx, configure PHP-FPM, disable directory listing and dotfile access, serve `index.html`, disable caching on API routes and enforce HTTPS.
 
-## 2. Схема каталогов
+The existing hosting layout puts `app/`, `tg_psy/` and `juliaturbasova.ru/` under a common private parent. Only the domain directory is public. The last directory receives `site/`. For another layout set `APP_DIR` in the PHP service to the absolute private app directory. PHP must be able to read its own configuration and access the database, SQLite journal directory and `app/data/`. Use a single restricted service account or equivalent group permissions. Never serve the database, code checkout, backups, Python environment or logs.
 
-```
-/var/www/psychologist_site/
-├── site/          ← DocumentRoot, доступен из браузера
-├── app/           ← вне веб-корня: bootstrap.php, .env, data/
-└── tg_psy/        ← вне веб-корня: бот, .venv, bookings.db
+## Initial installation
+
+Build and test a clean release as described in the root README. Copy the three packaged directories into the layout above. Keep the source checkout outside the document root. Starting in the private parent, run the following as the hosting account.
+
+```sh
+umask 077
+python3.12 -m venv tg_psy/.venv
+tg_psy/.venv/bin/python -m pip install -r tg_psy/requirements.txt
 ```
 
-Критично: `app/` и `tg_psy/` **не должны** быть доступны по HTTP. Если хостинг позволяет
-держать только один каталог, alternatives: положить приватные каталоги рядом с
-`public_html` (как в примере выше) либо запретить к ним доступ на уровне веб-сервера.
+For optional VK/MAX receipt recognition, also install `tg_psy/requirements-ocr.txt` in this environment. Without it, manually review the forwarded image. Existing installations may retain OCR packages. Testing and browser dependencies belong only in development.
 
-`site/api/_boot.php` ищет `bootstrap.php` в `APP_DIR`, затем в `../../app`,
-`../../../app`, `../../../../app` относительно `site/api/`. При нестандартной раскладке
-задайте переменную окружения `APP_DIR` в конфигурации веб-сервера.
+Create private `app/.env` and `tg_psy/.env` using the corresponding example files from the source repository as key references. Never overwrite existing live settings. Use restrictive permissions and supply real values through secure server configuration.
 
-## 3. Установка
-
-```bash
-sudo mkdir -p /var/www/psychologist_site
-sudo chown -R "$USER":www-data /var/www/psychologist_site
-git clone https://github.com/devilnevecry/psychologist_site.git /var/www/psychologist_site
-cd /var/www/psychologist_site
-```
-
-### Конфигурация
-
-```bash
-cp app/.env.example app/.env
-cp tg_psy/.env.example tg_psy/.env
-chmod 600 app/.env tg_psy/.env
-```
-
-Заполните:
-
-- `ADMIN_ID` — Telegram ID психолога (в обоих файлах, можно несколько через запятую);
-- `BOT_TOKEN` — токен из @BotFather (`tg_psy/.env`);
-- `DB_PATH` — один и тот же абсолютный путь: `/var/www/psychologist_site/tg_psy/bookings.db`;
-- `IP_HASH_SECRET` — `openssl rand -hex 32`.
-
-### Бот
-
-```bash
-cd /var/www/psychologist_site/tg_psy
-python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -r requirements.txt   # включает RapidOCR для проверки скриншотов оплаты
-.venv/bin/python -m bot.main   # первый запуск: создаст bookings.db и схему
-```
-
-Проверьте, что база появилась и бот отвечает на `/start`. Остановите процесс (`Ctrl+C`)
-перед настройкой службы.
-
-### Права
-
-```bash
-sudo chown -R www-data:www-data /var/www/psychologist_site/tg_psy
-sudo chmod 750 /var/www/psychologist_site/tg_psy
-sudo chmod 640 /var/www/psychologist_site/tg_psy/bookings.db
-```
-
-Пользователь веб-сервера (`www-data`/`apache`/`nginx`) должен иметь запись в каталог с
-базой — SQLite создаёт рядом файлы `-wal` и `-shm`, а также нужно право на запись в
-`app/data/` для логов:
-
-```bash
-sudo chown -R www-data:www-data /var/www/psychologist_site/app/data
-```
-
-## 4. Веб-сервер
-
-### Apache
-
-```apache
-<VirtualHost *:443>
-    ServerName juliaturbasova.ru
-    ServerAlias www.juliaturbasova.ru
-    DocumentRoot /var/www/psychologist_site/site
-
-    <Directory /var/www/psychologist_site/site>
-        AllowOverride All
-        Require all granted
-    </Directory>
-
-    # приватные каталоги на всякий случай закрыты и на уровне vhost
-    <DirectoryMatch "/var/www/psychologist_site/(app|tg_psy)">
-        Require all denied
-    </DirectoryMatch>
-
-    SSLEngine on
-    SSLCertificateFile      /etc/letsencrypt/live/juliaturbasova.ru/fullchain.pem
-    SSLCertificateKeyFile   /etc/letsencrypt/live/juliaturbasova.ru/privkey.pem
-
-    ErrorLog  ${APACHE_LOG_DIR}/psychologist_error.log
-    CustomLog ${APACHE_LOG_DIR}/psychologist_access.log combined
-</VirtualHost>
-```
-
-`site/.htaccess` уже задаёт заголовки безопасности, кеширование статики, запрет
-индексации каталогов и доступа к `.env`, `*.db`, `*.log`, `*.py`, `*.sh`.
-
-### nginx + php-fpm
-
-```nginx
-server {
-    listen 443 ssl http2;
-    server_name juliaturbasova.ru www.juliaturbasova.ru;
-    root /var/www/psychologist_site/site;
-    index index.html;
-
-    ssl_certificate     /etc/letsencrypt/live/juliaturbasova.ru/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/juliaturbasova.ru/privkey.pem;
-
-    # те же правила, что в .htaccess
-    location ~ /\. { deny all; }
-    location ~* \.(sqlite|db|env|log|sql|py|sh|md|bak)$ { deny all; }
-
-    location ~ \.php$ {
-        include snippets/fastcgi-php.conf;
-        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
-        add_header Cache-Control "no-store" always;
-    }
-
-    location / {
-        try_files $uri $uri/ =404;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header X-Frame-Options "SAMEORIGIN" always;
-    }
-
-    location ~* \.(webp|jpg|jpeg|png|svg|css|js)$ {
-        expires 7d;
-        add_header Cache-Control "public";
-    }
-}
-```
-
-## 5. Автозапуск бота
-
-### systemd (рекомендуется)
-
-Отредактируйте `tg_psy/deploy/julia-bot.service`: укажите `User` и `WorkingDirectory`,
-затем:
-
-```bash
-sudo cp tg_psy/deploy/julia-bot.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now julia-bot
-sudo systemctl status julia-bot
-journalctl -u julia-bot -f
-```
-
-`WorkingDirectory` обязателен: `python-dotenv` ищет `.env` в текущем каталоге.
-
-### cron + watchdog (без systemd)
-
-```bash
-chmod +x /var/www/psychologist_site/tg_psy/deploy/watchdog.sh
-```
-
-```cron
-* * * * * /var/www/psychologist_site/tg_psy/deploy/watchdog.sh
-```
-
-Скрипт запускает бота, если тот не работает, и перезапускает, если «пульс»
-(`meta.hb_work`) старше 180 секунд. Логи: `tg_psy/bot.stdout`, `tg_psy/watchdog.log`.
-
-## 6. Проверка после установки
-
-```bash
-curl -s https://juliaturbasova.ru/api/health.php | python3 -m json.tool
-curl -s "https://juliaturbasova.ru/api/health.php?strict=1" -o /dev/null -w '%{http_code}\n'
-curl -s https://juliaturbasova.ru/api/availability.php | head -c 300
-```
-
-Ожидаемо: `db: true`, `bot.ok: true`, `outbox.pending: 0`, код `200` в strict-режиме.
-
-Мониторинг uptime можно повесить на `?strict=1`: он отвечает `503`, если бот не
-обновлял пульс более 120 секунд или Telegram недоступен дольше 5 минут.
-
-## 7. Резервные копии
-
-SQLite в режиме WAL нельзя копировать обычным `cp` на работающей базе. Используйте
-онлайн-бэкап:
-
-```bash
-sqlite3 /var/www/psychologist_site/tg_psy/bookings.db \
-  ".backup '/var/backups/psy/bookings-$(date +%F).db'"
-```
-
-Cron-пример (ежедневно в 3:00, хранение 14 дней):
-
-```cron
-0 3 * * * sqlite3 /var/www/psychologist_site/tg_psy/bookings.db ".backup '/var/backups/psy/bookings-$(date +\%F).db'" && find /var/backups/psy -name 'bookings-*.db' -mtime +14 -delete
-```
-
-Копируйте также `app/.env` и `tg_psy/.env` в защищённое место.
-
-### Автобэкап и ротация логов (`tg_psy/deploy/backup_db.py`)
-
-`backup_db.py` ежедневно делает онлайн-бэкап БД через sqlite backup API в
-`<корень аккаунта>/psy-backups/bookings-YYYY-MM-DD.db`, проверяет целостность
-(`PRAGMA integrity_check`), удаляет бэкапы старше 14 дней и ротирует
-`tg_psy/bot.stdout` (copy-truncate — watchdog держит файл открытым) и
-`tg_psy/cron.log` при размере больше 20 МБ, оставляя копии `.1/.2/.3`.
-Скрипт печатает только короткие итоги, при ошибке завершается с кодом 1.
-
-```cron
-30 3 * * * cd ~/www/tg_psy && .venv/bin/python deploy/backup_db.py >> ~/psy-backups/backup.log 2>&1
-```
-
-## 8. Обновление
-
-```bash
-cd /var/www/psychologist_site
-sudo -u www-data git pull --ff-only
-sudo -u www-data tg_psy/.venv/bin/pip install -r tg_psy/requirements.txt
-sudo systemctl restart julia-bot
-```
-
-Схема мигрирует автоматически при старте бота (только добавление колонок и индексов).
-После обновления проверьте `/api/health.php`. Если менялись формулировки согласия —
-поднимите `CONSENT_VERSION` в `app/bootstrap.php`, `tg_psy/bot/config.py` и в документах
-`site/docs/`.
-
-Откат: `git checkout <previous-tag-or-commit>` и повторный рестарт.
-
-## 9. Диагностика
-
-| Симптом | Причина и решение |
+| Scope | Configuration |
 | --- | --- |
-| API отвечает `{"error":"misconfigured"}` | `bootstrap.php` не найден: проверьте раскладку каталогов или задайте `APP_DIR` |
-| `availability_error PDOException` в `app/data/app.log` | нет прав на каталог с `bookings.db` или неверный `DB_PATH` |
-| `503 unavailable` при записи | база заблокирована/недоступна; смотрите лог и права |
-| `nohup: ... Permission denied` в `bot.stdout` | `.venv` создан другим пользователем; пересоздайте venv под нужным пользователем |
-| Бот молчит, `bot.ok=false` | процесс не запущен либо упал: `systemctl status` / `watchdog.log` |
-| `TelegramConflictError` / 409 | запущено два экземпляра: остановите лишний, `bot.lock` держит только один |
-| Записи с сайта есть, уведомлений нет | `outbox.pending > 0`: проверьте доступ бота к Telegram и `last_error` |
-| На сайте нет слотов | не заданы рабочие окна в `/admin` либо `min_lead_minutes` съедает сегодняшние часы |
+| Both files | Set identical absolute `DB_PATH` ending in `tg_psy/bookings.db`, `SITE_TZ=Europe/Moscow`, `TELEGRAM_BOT_URL` pointing to the practice bot on t.me, and matching `ADMIN_ID` values. Multiple numeric IDs are comma-separated. |
+| Worker only | Configure `BOT_TOKEN`, `PAYMENT_DETAILS` with transfer instructions and `TELEMOST_OAUTH_TOKEN` for automatic video meetings. Set `MIN_LEAD_MINUTES` to allow time for deposit review and meeting preparation, preferably 60 or more. |
+| Optional channels | Mirror the public `VK_BOT_URL` and `MAX_BOT_URL` only for active channels. Set `VK_GROUP_TOKEN`, `VK_GROUP_ID` or `MAX_BOT_TOKEN` only in the worker. For MAX webhooks, mirror `MAX_WEBHOOK_URL`, a random `MAX_WEBHOOK_SECRET` and a private absolute `MAX_SPOOL_DIR` writable by PHP and readable by the worker. Use the HTTPS /api/max_webhook.php endpoint. |
 
-Логи: `journalctl -u julia-bot`, `tg_psy/bot.stdout`, `tg_psy/watchdog.log`,
-`app/data/app.log` (без персональных данных).
+Use the same Moscow time zone throughout. Calendar files include Europe/Moscow explicitly. Confirm the practice’s rates, payment instructions, English consent and privacy documents with the operator before rollout. The English legal text is a courtesy translation. Keep the controlling Russian originals available to clients.
 
-## 10. Чек-лист безопасности
+```sh
+chmod 600 app/.env tg_psy/.env
+cd tg_psy
+.venv/bin/python deploy/check_config.py
+.venv/bin/python -m bot.main
+```
 
-- [ ] `app/.env` и `tg_psy/.env` имеют права `600`, лежат вне веб-корня;
-- [ ] `bookings.db`, `*.db-wal`, `*.db-shm` недоступны по HTTP;
-- [ ] включён HTTPS и редирект с HTTP;
-- [ ] `IP_HASH_SECRET` заменён на случайный;
-- [ ] `ADMIN_ID` содержит только реальные ID психологов;
-- [ ] настроены бэкапы базы и проверено восстановление;
-- [ ] `?strict=1` добавлен в мониторинг;
-- [ ] после смены токена бота обновлён `BOT_TOKEN` и выполнен рестарт.
+The first start creates or migrates the database. Test `/admin` from an authorised account, publish an available window and check the site. Stop the foreground worker before enabling supervision.
+
+## Automatic updates
+
+Keep one cron entry running `bash "$LIVE_TG/deploy/pull_deploy.sh"` at the host’s existing interval. Set absolute `LIVE_TG`, `LIVE_APP`, `LIVE_SITE` and `HEALTH_URL` in the cron environment if overriding the script’s defaults. Use the strict HTTPS health URL ending in `/api/health.php?strict=1`. The default clone targets `main`. If using `REPO_DIR`, a separate updater must keep that clean checkout on the intended branch and revision. The deploy script does not pull an existing checkout.
+
+The script locks the deployment, stages runtime files, checks an online database backup, installs worker dependencies, overlays the release and restarts the local worker. It records `.deploy_rev` only after health checks. The overlay preserves runtime files and may leave obsolete static assets behind. It is not an atomic directory swap. Keep a copy of the last known good release outside the web root.
+
+For the first rollout, install the reviewed deploy and watchdog scripts together before the next cron run if the host still runs an older copy. Point the cron job at the live helper, not a stale standalone copy. Use `bash "$LIVE_TG/deploy/watchdog.sh"` every minute on this cron setup. The optional user systemd unit assumes `~/tg_psy` and replaces cron supervision. Do not combine it with the cron restart logic.
+
+## Verification and recovery
+
+- Check strict health, the public calendar, all active channels and the worker log. Verify consent, a test payment review, calendar delivery, meeting creation and cancellation with controlled accounts before accepting clients.
+- Run `tg_psy/.venv/bin/python tg_psy/deploy/backup_db.py` daily from the private parent. The helper keeps daily online SQLite backups for 14 days in the private `psy-backups` directory and checks integrity. Protect that directory and periodically test a restore offline.
+- On failure, pause cron and the watchdog. Keep the failed release logs and back up current data. Restore the previous code and compatible dependencies, restart one worker and repeat the checks. Do not restore an old database over newer appointments. Reconcile data offline first if a schema rollback is necessary. Revert the problematic change through a reviewed pull request before resuming deployment.

@@ -1,66 +1,51 @@
-# Psy Booking
+# Julia Turbasova · Online counselling
 
-**Система записи на консультации для частной практики** · [devilnevecry](https://github.com/devilnevecry)
+An English booking site and shared appointment calendar for Julia Turbasova’s private practice. Adults can compare three session types, see live availability in Moscow time and take their selection into Telegram. VK and MAX use the same calendar through their own conversations.
 
-[Сайт](https://juliaturbasova.ru) · [Telegram-бот](https://t.me/juliaturbasovabot) · [Архитектура](docs/ARCHITECTURE.md) · [Тесты](tg_psy/tests) · [CI](https://github.com/devilnevecry/psy-booking/actions/workflows/ci.yml)
+![Desktop welcome page](docs/screenshots/home-desktop.jpg)
 
-Я разработал адаптивный сайт и ботов для Telegram, VK и MAX. Психолог задаёт рабочие часы в Telegram, с сайта клиент переходит в Telegram с выбранным временем. В VK и MAX можно записаться прямо в диалоге с ботом. Все четыре интерфейса используют одно расписание.
+[Mobile welcome page](docs/screenshots/home-mobile.jpg) · [Desktop booking](docs/screenshots/booking-desktop.jpg) · [Mobile booking](docs/screenshots/booking-mobile.jpg)
 
-![Главная страница с ближайшим свободным временем и переходом к записи](docs/screenshots/home-desktop.jpg)
+## How a booking works
 
-## Как избежать двойной записи
+1. Choose an initial consultation (60 minutes, 1,000 ₽), regular session (60 minutes, 1,500 ₽) or extended session (80 minutes, 2,000 ₽). The site only lists times that fit the entire session.
+2. Continue to Telegram and tap Start. The bot checks consent, shows the details and rechecks the time on confirmation. Selecting a time in the browser does not hold it.
+3. Send a screenshot of the 50% deposit within 15 minutes. The reservation stays active during manual review. Approval triggers a confirmation and, in Telegram, a calendar attachment. Pay the balance after the meeting.
+4. Use **My bookings** to reschedule or cancel. The scheduler sends reminders and creates Yandex Telemost links before appointments when configured.
 
-Что произойдёт, если два человека выберут 10:00 в разных ботах? Календарь обоих клиентов может показывать свободное время. Поэтому при подтверждении бот ещё раз проверяет доступность, а **уникальный индекс SQLite** разрешает только одну активную запись на дату и время. После отмены этот час снова можно занять.
+## Local setup
 
-![Календарь на компьютере. Клиент выбрал 10:00, а 11:00 уже занято](docs/screenshots/booking-desktop.jpg)
+Use Linux, Python 3.12 with venv and time zone data, PHP 8.2 CLI with PDO SQLite, Git, Bash and GNU tar. Node 24 checks JavaScript syntax. The site runs without a Node server or a frontend build step. On Debian, install the matching PHP CLI and SQLite extension packages. Run these commands from the checkout root.
 
-## Как устроена система
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r tg_psy/requirements-dev.txt
+python -m playwright install --with-deps chromium
+python tests/fixture.py .
+```
 
-| Слой | Технологии | Ответственность |
-| --- | --- | --- |
-| [Сайт](site/js/booking.js) | HTML, CSS, JavaScript | Календарь, выбор времени, переключение RU / EN |
-| [HTTP API](site/api) | PHP, PDO | Доступное время, ссылки на ботов, диагностика, приём событий MAX |
-| [Боты](tg_psy/bot) | Python, aiogram 3, VK Long Poll, MAX webhook | Диалоги, бронирование, оплата и управление расписанием |
-| [Хранилище](tg_psy/bot/db.py) | SQLite, WAL | Рабочие интервалы, записи, статусы оплаты и очередь уведомлений |
+If Chromium is already installed, set `export CHROMIUM=/usr/bin/chromium` and omit the Playwright browser installation. The fixture starts on `http://127.0.0.1:8765`. Set `PORT` to use another port. Stop with Ctrl+C. The fixture uses disposable SQLite data and test messenger links. It never starts a live bot. To try the full flow locally, use the release check below.
 
-Сайт и боты работают на одном сервере. PHP читает расписание из общей базы, а Python управляет записями. Это позволяет развернуть проект на обычном хостинге без отдельного сервера БД. Ограничение такого решения — обоим процессам нужен доступ к одному локальному файлу SQLite.
+## Build and verify
 
-## Инженерные решения
+```sh
+bash scripts/lint.sh
+(cd tg_psy && python -m pytest -q)
+bash scripts/build.sh dist
+bash scripts/check.sh dist
+```
 
-### Как календарь обрабатывает медленную сеть
+Choose a fresh output directory for each build. The build packages tracked runtime paths from the working tree, so stage new files first. Only `dist/site/` belongs in the document root. The two private siblings are `dist/app/` and `dist/tg_psy/`. Keep secrets, the virtual environment and runtime data outside the artifact.
 
-Запросы к API могут завершаться в другом порядке. В [booking.js](site/js/booking.js) я проверяю и порядковый номер запроса, и ревизию расписания `rev`. Запоздавший ответ не может вернуть в календарь уже занятый час. Если доступность давно не обновлялась, интерфейс блокирует выбор времени.
+The release check compares seven slot fixtures across PHP and Python, starts the packaged PHP service, checks HTTP responses and browser behaviour, then passes a real browser selection through the packaged Telegram handlers. It uses SQLite and simulates messenger transport for consent, deposit review, calendar delivery, rescheduling and cancellation. No production credentials are needed. A 503 on the strict health check is expected with no running bot.
 
-### Как разные боты используют один сценарий
+## CI and deployment
 
-VK получает события через Long Poll. Для MAX [PHP-обработчик](site/api/max_webhook.php) проверяет секрет и сохраняет событие в закрытом каталоге, откуда его забирает Python. Оба канала передают события в [общий модуль диалога](tg_psy/bot/channel_flow.py). Так правила выбора времени и подтверждения записи можно менять в одном месте.
+GitHub Actions checks pull requests targeting `main` and pushes to `main`. The three jobs cover bot tests, lint and the packaged booking flow. Dependabot checks pip and Actions weekly. Open a pull request from a feature branch for hosted CI. **Merging into main makes the revision eligible for automatic server deployment.** Server cron pulls the repository independently of Actions.
 
-### Где решение остаётся за человеком
+Use the [deployment guide](docs/DEPLOY.md) for private configuration, initial setup, cron, verification and rollback. See [architecture](docs/ARCHITECTURE.md) for concurrency and data handling and the [bot guide](tg_psy/README.md) for operations.
 
-[Модуль оплаты](tg_psy/bot/payment.py) использует RapidOCR для сверки суммы на скриншоте. Администратор видит исходное изображение и подтверждает предоплату вручную. Даже если распознавание недоступно, клиент может завершить запись.
+## Licensing
 
-[Планировщик](tg_psy/bot/scheduler.py) отправляет напоминание за сутки и создаёт встречу в Яндекс Телемост за 15 минут до консультации. При тайм-ауте неизвестно, успел ли сервис создать встречу. Чтобы избежать дубликата, планировщик уведомляет психолога и оставляет повторное создание встречи ему.
-
-## Мобильный интерфейс
-
-На главной странице сразу видно ближайшее свободное время. В мобильном календаре варианты времени расположены под выбранной датой.
-
-<p align="center">
-  <img src="docs/screenshots/home-mobile.jpg" width="36%" alt="Главная страница на телефоне с ближайшим временем консультации">
-  &nbsp;&nbsp;
-  <img src="docs/screenshots/booking-mobile.jpg" width="36%" alt="Выбор времени на телефоне и переход в Telegram">
-</p>
-
-## Как я проверяю корректность
-
-Самый важный контракт между сайтом и ботами — одинаковый ответ на вопрос «какие часы свободны?». PHP и Python рассчитывают время независимо. В CI обе реализации получают [одни и те же входные данные](tests/fixtures/slots_cases.json), а [тест](tests/check_slots_contract.py) сравнивает результаты.
-
-- **[Тесты на Python](tg_psy/tests)** проверяют в том числе миграции, конфликты бронирования, оплату, отмену и доставку уведомлений.
-- **[7 сценариев расчёта времени](tests/slots_contract.php)** охватывают пересекающиеся интервалы, нестандартную длительность консультации и ограничения для текущего дня.
-- **[HTTP-проверки](tests/php_smoke.py)** запускают запросы к сайту с тестовой базой. В ней 10:00 свободно, а 11:00 занято — как на скриншотах выше.
-
-[Сценарий CI](.github/workflows/ci.yml) · [Схема базы и потоки данных](docs/ARCHITECTURE.md) · [Развёртывание](docs/DEPLOY.md) · [История изменений](CHANGELOG.md)
-
----
-
-Код распространяется по [лицензии MIT](LICENSE). Тексты, фотографии и фирменные материалы сайта принадлежат правообладателю и в лицензию на код не входят.
+The [MIT licence](LICENSE) covers the code. Practice copy, photographs and branding remain the property of their rights holders. The self-hosted Latin variable fonts are DM Sans and Fraunces from Fontsource, with their OFL licences in [site/fonts](site/fonts).

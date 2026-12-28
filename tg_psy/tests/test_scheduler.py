@@ -39,7 +39,7 @@ def path(tmp_path, monkeypatch):
 def _booking(path, minutes=10):
     date, time = _slot(minutes)
     booking_id = db.create_channel_booking(
-        path, "telegram", "555", date, time, name="Тест", payment_state="paid", consent_version=config.CONSENT_VERSION
+        path, "telegram", "555", date, time, name="Test", payment_state="paid", consent_version=config.CONSENT_VERSION
     )
     assert booking_id
     return booking_id
@@ -283,7 +283,7 @@ def test_reminder24_queued_once_via_outbound(path):
     start = FROZEN_NOW + timedelta(hours=24)
     date, time = start.date().isoformat(), start.strftime("%H:%M")
     booking_id = db.create_channel_booking(
-        path, "telegram", "4242", date, time, name="Тест",
+        path, "telegram", "4242", date, time, name="Test",
         consent_version=config.CONSENT_VERSION,
     )
     assert booking_id
@@ -291,7 +291,7 @@ def test_reminder24_queued_once_via_outbound(path):
     _scan()
     queued = db.due_channel_messages(path, "telegram")
     assert len(queued) == 1
-    assert "Напоминаю" in queued[0]["text"]
+    assert "Reminder" in queued[0]["text"]
     assert queued[0]["user_id"] == "4242"
 
     _scan()  # marked sent: no duplicate queueing
@@ -300,12 +300,12 @@ def test_reminder24_queued_once_via_outbound(path):
 
 def test_waitlist_notification_queued_when_slot_frees(path):
     date, time = _slot(24 * 60)
-    db.add_waitlist(path, "max", "55", "Ждун", date, time)
+    db.add_waitlist(path, "max", "55", "Waiter", date, time)
 
     _scan()
     queued = db.due_channel_messages(path, "max")
     assert len(queued) == 1
-    assert "Освободилось время" in queued[0]["text"]
+    assert "A time has opened up" in queued[0]["text"]
     assert db.waitlist_due(path, "2100-01-01T00:00:00") == []
 
 

@@ -57,7 +57,7 @@ WORK_END: str = "19:00"
 MIN_LEAD_MINUTES: int = _get_int("MIN_LEAD_MINUTES", 0)   # no booking closer than this to the slot start
 WEB_RETENTION_DAYS: int = _get_int("WEB_RETENTION_DAYS", 30)  # website clients' personal fields are erased after this
 BOT_RETENTION_DAYS: int = _get_int("BOT_RETENTION_DAYS", 30)  # Telegram clients' data retention
-OUTBOX_POLL_SECONDS: int = 3
+OUTBOX_POLL_SECONDS: int = 5
 
 # --- time zone ------------------------------------------------------------
 SITE_TZ: str = os.getenv("SITE_TZ", "Europe/Moscow").strip() or "Europe/Moscow"

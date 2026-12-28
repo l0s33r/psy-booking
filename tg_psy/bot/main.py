@@ -34,11 +34,12 @@ def acquire_single_instance_lock():
         import fcntl
     except ImportError:  # Windows: no flock; rely on the process supervisor
         return object()
-    lock = open(os.path.join(os.path.dirname(os.path.abspath(config.DB_PATH)), "bot.lock"), "w")
+    lock = open(os.path.join(os.path.dirname(os.path.abspath(config.DB_PATH)), "bot.lock"), "a+")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         raise SystemExit("Another bot instance is already running (bot.lock is held).")
+    lock.truncate(0)
     lock.write(str(os.getpid()))
     lock.flush()
     return lock  # keep the reference: the lock lives as long as the file stays open
@@ -47,7 +48,7 @@ def acquire_single_instance_lock():
 async def release_holds():
     while True:
         await asyncio.to_thread(db.expire_holds, config.DB_PATH)
-        await asyncio.sleep(2)
+        await asyncio.sleep(10)
 
 
 async def background_loop(bot: Bot) -> None:
@@ -143,7 +144,7 @@ async def clear_webhook(bot: Bot, attempts: int = 6) -> None:
     """
     for attempt in range(1, attempts + 1):
         try:
-            await bot.delete_webhook(drop_pending_updates=True)
+            await bot.delete_webhook(drop_pending_updates=False)
             return
         except Exception as exc:  # noqa: BLE001 - start polling anyway
             logger.warning(

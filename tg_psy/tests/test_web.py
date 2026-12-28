@@ -2,7 +2,7 @@
 
 import multiprocessing as mp
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import pytest
 
@@ -10,7 +10,7 @@ from bot import db, slots, web
 
 DATE = "2030-03-12"
 NOW = datetime(2030, 3, 11, 9, 0)
-F = {"name": "Анна", "phone": "+7 900 000-00-00", "lang": "ru"}
+F = {"name": "Anna", "phone": "+7 900 000-00-00", "lang": "ru"}
 
 
 @pytest.fixture
@@ -128,16 +128,16 @@ def test_close_day_removes_day_from_website(path):
 
 def test_public_availability_contains_no_personal_data(path):
     _day(path)
-    web.book_from_web(path, DATE, "11:00", {**F, "name": "СекретноеИмя", "phone": "+79991234567"}, "k" * 20, "v1", now=NOW)
+    web.book_from_web(path, DATE, "11:00", {**F, "name": "PrivateName", "phone": "+79991234567"}, "k" * 20, "v1", now=NOW)
     dump = repr(web.public_availability(path, NOW))
-    assert "Секретное" not in dump and "9991234567" not in dump
+    assert "Private" not in dump and "9991234567" not in dump
 
 
 def test_bot_sees_website_client_name_and_contacts(path):
     _day(path)
     web.book_from_web(path, DATE, "11:00", {**F, "social": "@anna"}, "k" * 20, "v1", now=NOW)
     b = db.get_bookings_for_date(path, DATE)[0]
-    assert b["name"] == "Анна" and b["source"] == "web" and b["tg_id"] is None and b["social"] == "@anna"
+    assert b["name"] == "Anna" and b["source"] == "web" and b["tg_id"] is None and b["social"] == "@anna"
 
 
 def test_20_processes_race_for_one_slot_exactly_one_wins(path):
@@ -177,7 +177,7 @@ def test_retention_erases_only_old_website_personal_data(path):
     con = sqlite3.connect(path)
     old = con.execute("SELECT client_name, phone, ref FROM bookings WHERE date='2030-01-01'").fetchone()
     new = con.execute("SELECT client_name FROM bookings WHERE date=?", (DATE,)).fetchone()
-    assert old[0] is None and old[1] is None and old[2] and new[0] == "Анна"
+    assert old[0] is None and old[1] is None and old[2] and new[0] == "Anna"
 
 
 LEGACY_SCHEMA = """

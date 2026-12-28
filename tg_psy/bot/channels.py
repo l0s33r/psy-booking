@@ -3,7 +3,7 @@
 The rest of the code builds transport-neutral buttons::
 
     {"label": "10:00", "payload": "time|2026-11-01|10:00"}
-    {"label": "Открыть", "url": "https://..."}
+    {"label": "Open", "url": "https://..."}
 
 and this module converts them to the native keyboard of each platform.
 """
@@ -28,7 +28,7 @@ CHANNEL_LABELS = {
     "telegram": "Telegram",
     "vk": "VK",
     "max": "MAX",
-    "web": "сайт",
+    "web": "website",
 }
 
 Button = dict[str, Any]

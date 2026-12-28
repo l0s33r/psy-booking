@@ -1,16 +1,9 @@
 #!/usr/bin/env bash
 # Auto-deploy psy-booking from GitHub main to the reg.ru hosting.
 #
-# Runs on the server (cron). If the source checkout is ahead of the last
-# deployed revision, it:
-#   1. backups the SQLite DB,
-#   2. copies the repo's tg_psy/ (bot), app/ and site/ over the live dirs
-#      (overwrite-only: runtime files .env, bookings.db, .venv, spool, logs,
-#      bot.pid/lock are not in git and are preserved),
-#   3. syncs Python deps,
-#   4. restarts the bot and waits until /api/health.php reports db+bot ok,
-#   5. records the deployed revision so the next run is a no-op.
-#
+# Cron stages tracked runtime files, backs up SQLite and installs dependencies.
+# It overlays the release, restarts this account's worker and records the
+# revision only after the worker and the public health endpoint are ready.
 # Set REPO_DIR to deploy from an existing checkout instead of cloning.
 # Safe to run repeatedly; exits 0 when there is nothing to deploy.
 set -euo pipefail
@@ -22,8 +15,8 @@ LIVE_APP="${LIVE_APP:-/var/www/u3579369/data/www/app}"
 LIVE_SITE="${LIVE_SITE:-/var/www/u3579369/data/www/juliaturbasova.ru}"
 VENV_PY="$LIVE_TG/.venv/bin/python"
 MARKER="$LIVE_TG/.deploy_rev"
-LOCK="/tmp/psy_auto_deploy.lock"
-HEALTH_URL="${HEALTH_URL:-https://juliaturbasova.ru/api/health.php}"
+LOCK="$LIVE_TG/.deploy.lock"
+HEALTH_URL="${HEALTH_URL:-https://juliaturbasova.ru/api/health.php?strict=1}"
 
 log() { echo "[$(date -Is)] $*"; }
 
@@ -35,8 +28,11 @@ TMP="$(mktemp -d /tmp/psydeploy.XXXXXX)"
 cleanup() { rm -rf "$TMP"; }
 trap cleanup EXIT
 
-if [ -n "${REPO_DIR:-}" ] && [ -d "$REPO_DIR/.git" ]; then
+if [ -n "${REPO_DIR:-}" ]; then
+  test -d "$REPO_DIR/.git"
   SRC="$REPO_DIR"
+  test "$(git -C "$SRC" branch --show-current)" = "$BRANCH"
+  test -z "$(git -C "$SRC" status --porcelain --untracked-files=no)"
 else
   git clone -q --depth 1 -b "$BRANCH" "$REPO_URL" "$TMP/repo" \
     || { log "ERROR: git clone failed"; exit 1; }
@@ -48,42 +44,41 @@ OLD="$(cat "$MARKER" 2>/dev/null || echo "")"
 if [ "$SRC_HEAD" = "$OLD" ]; then log "up to date ($SRC_HEAD)"; exit 0; fi
 log "deploying ${OLD:-<none>} -> $SRC_HEAD"
 
-# safety: online backup before touching the live DB
-if [ -f "$LIVE_TG/deploy/backup_db.py" ]; then
-  "$VENV_PY" "$LIVE_TG/deploy/backup_db.py" >>"$LIVE_TG/cron.log" 2>&1 || log "WARN: db backup failed"
+# Build and install dependencies before overwriting live code.
+for directory in "$LIVE_SITE" "$LIVE_APP" "$LIVE_TG"; do
+  test -d "$directory" && test -w "$directory" || { log "Cannot write $directory"; exit 1; }
+done
+release="$TMP/release"
+bash "$SRC/scripts/build.sh" "$release"
+if [ -f "$LIVE_TG/bookings.db" ]; then
+  "$VENV_PY" "$LIVE_TG/deploy/backup_db.py" >>"$LIVE_TG/cron.log" 2>&1 ||
+    { log "Backup failed, aborting"; exit 1; }
 fi
+"$VENV_PY" -m pip install -q -r "$release/tg_psy/requirements.txt"
+cp -a "$release/tg_psy/." "$LIVE_TG/"
+cp -a "$release/app/." "$LIVE_APP/"
+cp -a "$release/site/." "$LIVE_SITE/"
 
-# overwrite-only sync: runtime files are not in git, so they survive
-# tg_psy (the bot) is mandatory; app/site are stateless PHP (best effort)
-cp -a "$SRC/tg_psy/." "$LIVE_TG/" || { log "ERROR: tg_psy sync failed"; exit 1; }
-if [ -w "$LIVE_APP" ]; then
-  cp -a "$SRC/app/." "$LIVE_APP/" && log "synced $LIVE_APP"
-else
-  log "WARN: $LIVE_APP not writable, skipping app"
-fi
-if [ -w "$LIVE_SITE" ]; then
-  cp -a "$SRC/site/." "$LIVE_SITE/" && log "synced $LIVE_SITE"
-else
-  log "WARN: $LIVE_SITE not writable, skipping site"
-fi
-
-# dependencies
-"$VENV_PY" -m pip install -q -r "$LIVE_TG/requirements.txt" \
-  || { log "ERROR: pip install failed"; exit 1; }
-
-# restart bot (same invocation the watchdog uses)
-pkill -f "python -m bot.main" 2>/dev/null || true
-sleep 2
+# Stop only this installation's locked process.
 cd "$LIVE_TG"
+if ! flock -n bot.lock true; then
+  pid=$(cat bot.lock)
+  [[ "$pid" =~ ^[1-9][0-9]+$ ]] && [[ /proc/$pid/cwd -ef . ]] ||
+    { log "Unexpected bot PID or working directory"; exit 1; }
+  kill -TERM "$pid"
+  flock -w 25 bot.lock true || { log "Bot did not stop"; exit 1; }
+fi
 # 9>&- : do not leak the lock fd into the long-running bot, otherwise the
 # lock would stay held by the bot and every later cron run would skip.
 DB_PATH="$LIVE_TG/bookings.db" nohup "$VENV_PY" -m bot.main >>"$LIVE_TG/bot.stdout" 2>&1 9>&- &
 
-# wait for health
+new_pid=$!
+# Require a new process and fresh heartbeats, not stale health from the old bot.
 ok=0
 for _ in $(seq 1 45); do
-  if curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null \
-      | "$VENV_PY" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("db") and d.get("bot",{}).get("ok") else 1)' 2>/dev/null; then
+  kill -0 "$new_pid" || { log "New bot exited"; exit 1; }
+  if [ "$(cat bot.lock 2>/dev/null || true)" = "$new_pid" ] && curl -fsS --max-time 5 "$HEALTH_URL" 2>/dev/null \
+      | "$VENV_PY" -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("db") and d.get("bot",{}).get("ok") and d["bot"]["loop_age_s"] < 10 and d["bot"]["telegram_check_age_s"] < 60 and d["channels"]["scheduler_age_s"] < 60 else 1)' 2>/dev/null; then
     ok=1; break
   fi
   sleep 1

@@ -13,8 +13,8 @@ from typing import Any
 FORMAT_DURATIONS = {"diag": 60, "regular": 60, "extended": 80}
 DEFAULT_DURATION_MINUTES = 60
 
-_SUMMARY = "Консультация с психологом (онлайн)"
-_DESCRIPTION = "Ссылка на видеовстречу придёт в чат бота за 15 минут до начала."
+_SUMMARY = "Counselling session (online)"
+_DESCRIPTION = "Your video link will arrive in the bot chat 15 minutes before the session."
 _TZID = "Europe/Moscow"
 
 
@@ -58,11 +58,11 @@ def build_ics(
         f"DTEND;TZID={_TZID}:{stamp(end)}",
         f"SUMMARY:{_escape(summary)}",
         f"DESCRIPTION:{_escape(description)}",
-        "LOCATION:Онлайн (видеозвонок)",
+        "LOCATION:Online (video call)",
         "BEGIN:VALARM",
         "TRIGGER:-PT24H",
         "ACTION:DISPLAY",
-        "DESCRIPTION:Завтра консультация с психологом",
+        "DESCRIPTION:Your counselling session is tomorrow",
         "END:VALARM",
         "END:VEVENT",
         "END:VCALENDAR",
@@ -82,8 +82,8 @@ def build_for_booking(booking: dict[str, Any]) -> bytes:
 
 
 def ics_filename(booking: dict[str, Any]) -> str:
-    """Human-readable calendar file name, e.g. ``Консультация_2026-12-16_1200.ics``."""
-    return f"Консультация_{booking['date']}_{str(booking['time']).replace(':', '')}.ics"
+    """Human-readable calendar file name, e.g. ``Consultation_2026-12-16_1200.ics``."""
+    return f"Consultation_{booking['date']}_{str(booking['time']).replace(':', '')}.ics"
 
 
 async def send_booking_ics(bot: Any, user_id: int, booking: dict[str, Any], caption: str | None = None) -> bool:
