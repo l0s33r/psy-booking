@@ -1,0 +1,14 @@
+{
+  "here": {
+    "ru": ["Я рядом", "Если захочешь поговорить, я выслушаю. А если слов пока нет, можно просто помолчать вместе.", "Как попросить о поддержке", "Иногда трудно начать разговор. Можно ответить одной фразой. Например, «Мне сейчас хочется, чтобы меня просто послушали» или «Давай немного прогуляемся?»"],
+    "en": ["I’m here for you", "If you want to talk, I’ll listen. If you don’t have the words yet, we can just sit together.", "Asking for support", "Sometimes it’s hard to start a conversation. One sentence can be enough. Try “I could really use someone to listen right now” or “Could we go for a walk?”"]
+  },
+  "kind": {
+    "ru": ["Можно быть к себе добрее", "Ты столько делаешь для других. Мне хочется, чтобы сегодня немного этой заботы досталось и тебе.", "Доброе слово себе", "Вспомни, что сегодня далось с трудом. Что бы ты сказал или сказала близкому человеку в такой ситуации? Попробуй сказать это себе."],
+    "en": ["Be kind to yourself", "You do so much for other people. I hope you save a little of that kindness for yourself today.", "A kind word for yourself", "Think of a difficult moment from today. What would you say to a friend in that situation? Try offering those same words to yourself."]
+  },
+  "rest": {
+    "ru": ["Время выдохнуть", "Пусть у тебя сегодня будет хотя бы несколько минут, когда никуда не нужно спешить. Даже с ответом на эту открытку.", "Минута тишины", "Если тебе удобно, опусти плечи и почувствуй опору под ногами. Прислушайся к звукам вокруг. Какой из них дальше всего? Побудь так ещё немного."],
+    "en": ["Time for a pause", "I hope you get a few minutes today with nowhere to rush to. Even a reply to this card can wait.", "A quiet minute", "If it feels comfortable, relax your shoulders and feel the ground beneath your feet. Listen to the sounds around you. Which one is furthest away? Stay here a little longer."]
+  }
+}

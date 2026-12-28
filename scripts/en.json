@@ -83,11 +83,13 @@
   "faq5_q": "Is this emergency help?",
   "faq5_a": "No. Online consultations are not a substitute for emergency assistance. If you or someone near you is in danger, call your local emergency number (112 in Russia).",
   "send": "Send a little warmth",
-  "share_text": "Pick a card with a short exercise for someone you care about. The link contains no name or booking details.",
+  "share_text": "Pick a message for someone you care about. Save the image or send a link to the card and a short exercise.",
   "cards": "Cards",
   "here": "Grounding",
   "kind": "Kindness",
   "rest": "Pause",
+  "open_card": "Open card and exercise",
+  "save_card": "Download",
   "share_btn": "Share card",
   "copy_btn": "Copy link",
   "url": "Link",
@@ -111,6 +113,6 @@
   "skip": "Skip to booking",
   "card_link": "Send a card",
   "for_you": "A card for you!",
-  "invitation": "Someone is thinking of you. Keep this short practice for yourself or pass it on.",
+  "invitation": "Someone is thinking of you. Keep this card for yourself or pass it on.",
   "who": "Meet Julia"
 }

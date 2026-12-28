@@ -207,24 +207,28 @@
     <div data-reveal>
       <div class="invitation">
         <h2 data-i18n="for_you">Вам открытка!</h2>
-        <p data-i18n="invitation">Кто-то захотел вас поддержать. Эту маленькую практику можно сохранить или передать дальше.</p>
+        <p data-i18n="invitation">Кто-то захотел вас поддержать. Открытку можно сохранить или передать дальше.</p>
         <a class="more" href="#about" data-i18n="who">Познакомиться с Юлией</a>
       </div>
       <h2 data-i18n="send">Отправьте немного тепла</h2>
-      <p data-i18n="share_text">Выберите открытку с маленькой практикой и поделитесь ею с близким человеком. В ссылке нет вашего имени или данных о записи.</p>
-      <div class="gifts" role="group" aria-label="Открытки" data-i18n-aria="cards">
+      <p data-i18n="share_text">Выберите слова для близкого человека. Сохраните картинку или отправьте ссылку на открытку с короткой практикой.</p>
+      <div class="gifts" data-cards="{{cards}}" role="group" aria-label="Открытки" data-i18n-aria="cards">
         <button data-gift="here" data-i18n="here">Опора</button>
         <button data-gift="kind" data-i18n="kind">Забота</button>
         <button data-gift="rest" data-i18n="rest">Пауза</button>
       </div>
       <div class="cta-row"><button class="btn btn-primary arrow" id="send" data-i18n="share_btn">Поделиться</button>
+        <a class="btn" id="saveCard" href="/cards/here.jpg" download data-i18n="save_card">Скачать</a>
         <button class="more" id="copy" data-i18n="copy_btn">Скопировать ссылку</button></div>
       <p role="status" id="copyStatus"></p>
       <input id="copyLink" readonly hidden aria-label="Ссылка" data-i18n-aria="url">
     </div>
     <div class="postcard" aria-live="polite">
-      <i class="sketch" aria-hidden="true"></i>
-      <h3 id="greeting"></h3><p id="practice"></p>
+      <a id="openCard" href="/cards/here.html">
+        <img id="cardImage" width="1200" height="900" loading="lazy" alt="">
+        <span class="sr" id="greeting"></span><span class="sr" id="practice"></span>
+        <span class="arrow" data-i18n="open_card">Открыть с практикой</span>
+      </a>
     </div>
   </div>
 </section>

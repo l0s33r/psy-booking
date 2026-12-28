@@ -20,6 +20,38 @@ function emit(file, text) {
   fs.writeFileSync(file, text);
 }
 
+const cards = JSON.parse(read('cards.json'));
+for (const [i, [id, translations]] of Object.entries(cards).entries()) {
+  for (const [lang, [title, message, practice, exercise]] of Object.entries(translations)) {
+    const ru = lang === 'ru';
+    const name = (ru ? '' : 'en-') + id;
+    const url = root+'/cards/'+name;
+    emit('site/cards/'+name+'.html', `<!doctype html>
+<html lang="${lang}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${attr(title)}</title>
+<meta name="robots" content="noindex,follow">
+<meta property="og:type" content="website"><meta property="og:url" content="${url}.html">
+<meta property="og:title" content="${attr(title)}"><meta property="og:description" content="${attr(message)}">
+<meta property="og:image" content="${url}.jpg"><meta property="og:image:alt" content="${attr(title+' — '+message)}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/images/favicon.svg"><link rel="stylesheet" href="/css/style.css?v=cards1">
+<link rel="stylesheet" href="/css/card.css">
+</head><body><main>
+<nav><a href="${ru?'/':'/en/'}#share">${ru?'Выбрать открытку':'Choose a card'}</a>
+<a href="${ru?'en-':''}${id}.html" hreflang="${ru?'en':'ru'}">${ru?'English':'Русский'}</a></nav>
+<article class="letter ${id}">
+<i class="sketch s${i}" aria-hidden="true"></i>
+<h1>${attr(title)}</h1><p>${attr(message)}</p>
+</article>
+<a class="btn btn-primary" download href="${name}.jpg">${ru?'Сохранить открытку':'Save card'}</a>
+<section><h2>${attr(practice)}</h2><p>${attr(exercise)}</p></section>
+<a href="${ru?'/?lang=ru':'/en/'}#about">${ru?'Психолог Юлия Турбасова':'Julia Turbasova · Psychologist'}</a>
+</main></body></html>\n`);
+  }
+}
+
 for (const lang of ['ru','en']) {
   const russian = lang === 'ru';
   const pick = (a,b) => russian ? a : b;
@@ -64,10 +96,10 @@ for (const lang of ['ru','en']) {
 <link rel="icon" href="/images/daisy.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 <link rel="preload" as="font" href="/fonts/manrope-${pick('cyrillic','latin')}.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/style.css?v=sage1">
+<link rel="stylesheet" href="/css/style.css?v=cards1">
 ${slug?'':'<link rel="preload" as="image" href="/images/name-'+lang+'.svg">'}
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':[person,...graph]}).replaceAll('<','\\u003c')}</script>
-${slug?'':['i18n','app','booking','quiz'].map(file=>`<script defer src="/js/${file}.js?v=portrait2"></script>`).join('\n')}
+${slug?'':['i18n','app','booking','quiz'].map(file=>`<script defer src="/js/${file}.js?v=cards1"></script>`).join('\n')}
 </head><body>
 ${body}
 </body></html>\n`;
@@ -97,7 +129,7 @@ ${blocks.map(([h,p])=>`<h2>${h}</h2><p>${p}</p>`).join('\n')}
     if (!en[key]) throw Error('Missing translation: '+key);
     return [pick(ru,en[key]),attr(pick(en[key],ru))];
   }
-  const body = home.replace('{{guides}}',guideLinks.join('\n'))
+  const body = home.replace('{{cards}}',attr(JSON.stringify(cards,(k,v)=>Array.isArray(v)?v.slice(0,2):v))).replace('{{guides}}',guideLinks.join('\n'))
     .replace('{{alternate}}', pick('/en/', '/?lang=ru'))
     .replace('{{lang}}', other.toUpperCase())
     .replace(/href="(\/docs\/[^"]+\.html)"/g,'href="$1?lang='+lang+'"')

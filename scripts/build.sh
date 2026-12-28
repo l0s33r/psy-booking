@@ -18,3 +18,11 @@ done
 test -s "$dest/site/js/booking.js"
 test -s "$dest/tg_psy/bot/main.py"
 test -s "$dest/tg_psy/bot/avatar.jpg"
+mkdir -p "$dest/tg_psy/bot/cards"
+for key in here kind rest; do
+  for prefix in '' en-; do
+    test -s "$dest/site/cards/$prefix$key.html"
+    test -s "$dest/site/cards/$prefix$key.jpg"
+    cp "$dest/site/cards/$prefix$key.jpg" "$dest/tg_psy/bot/cards/"
+  done
+done

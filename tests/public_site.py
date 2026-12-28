@@ -65,7 +65,21 @@ def browser_checks(engine):
         expect(page.locator("#greeting")).to_have_text("Можно быть к себе добрее")
         page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
         page.locator("#copy").click()
-        expect(page.locator("#copyLink")).to_have_value(ORIGIN + "/?gift=kind#share")
+        expect(page.locator("#copyLink")).to_have_value(ORIGIN + "/cards/kind.html")
+        page.evaluate("""() => {
+            window.open = url => window.sharedURL = url;
+            Object.defineProperty(navigator, 'share', {configurable:true, value:undefined});
+        }""")
+        page.locator("#send").click()
+        shared = page.evaluate("window.sharedURL")
+        assert shared == "https://t.me/juliaturbasovabot?start=card_kind"
+        page.evaluate("""() => {
+            Object.defineProperty(navigator, 'canShare', {value: ({files}) => !!files.length});
+            Object.defineProperty(navigator, 'share', {value: ({files}) => window.file = files[0]});
+        }""")
+        page.locator("#send").click()
+        page.wait_for_function("window.file?.name === 'kind.jpg' && window.file.size > 10000")
+        assert page.locator("#saveCard").get_attribute("href").endswith("/cards/kind.jpg")
         page.locator(".nav-toggle").click()
         page.locator(".nav .btn").click()
         expect(page.locator("#booking")).to_be_in_viewport()
@@ -75,6 +89,12 @@ def browser_checks(engine):
         page.locator("[data-lang=en]").click()
         assert page.locator("#botTg").get_attribute("href") == current
         expect(page.locator("#sessionType")).to_have_value("diag")
+        for key in ("here", "kind", "rest", "en-here", "en-kind", "en-rest"):
+            page.goto(BASE + f"/cards/{key}.html")
+            assert page.locator('meta[property="og:image"]').get_attribute("content") == ORIGIN + f"/cards/{key}.jpg"
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            expect(page.locator("article h1")).to_be_visible()
+            expect(page.locator("section p")).to_be_visible()
         for slug in ("privacy", "terms", "consent", "cookies"):
             page.goto(BASE + f"/docs/{slug}.html?lang=en")
             expect(page.locator("html")).to_have_attribute("lang", "en")

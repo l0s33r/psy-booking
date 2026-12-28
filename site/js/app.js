@@ -223,20 +223,8 @@
   });
   frame();
 
-  const cards = {
-    here: {
-      ru:['Я рядом','Почувствуйте опору под ногами. Найдите вокруг три знакомых предмета. Дайте себе немного времени здесь, в этой комнате.'],
-      en:['I’m here for you','Feel the ground beneath your feet. Find three familiar things around you. Give yourself a moment here, in this room.']
-    },
-    kind: {
-      ru:['Можно быть к себе добрее','Что бы вы сказали близкому человеку в такой же ситуации? Попробуйте обратиться с этими словами к себе.'],
-      en:['Be kind to yourself','What would you say to a friend in the same situation? Try offering those words to yourself.']
-    },
-    rest: {
-      ru:['Время выдохнуть','Если удобно, отложите телефон. Расслабьте плечи и посмотрите в окно. Эти пару минут можно оставить только для себя.'],
-      en:['Time for a pause','If it feels comfortable, put your phone aside. Let your shoulders relax and look out of the window. Take these two minutes for yourself.']
-    }
-  };
+  const cards = JSON.parse($('.gifts').dataset.cards);
+  const cardPath = () => '/cards/' + (language() === 'en' ? 'en-' : '') + gift;
   const buttons = all('[data-gift]');
   const received = Object.prototype.hasOwnProperty.call(cards,params.get('gift'));
   let gift = received ? params.get('gift') : 'here';
@@ -245,18 +233,22 @@
   function renderCard() {
     const card = $('.postcard');
     const [title, message] = cards[gift][language()];
+    if (!navigator.share) {
+      $('#send').textContent = language() === 'ru' ? 'Получить в Telegram' : 'Get in Telegram';
+    }
     $('#greeting').textContent = title;
     $('#practice').textContent = message;
+    $('#openCard').href = cardPath() + '.html';
+    $('#cardImage').src = $('#saveCard').href = cardPath() + '.jpg';
     status.textContent = '';
     fallback.hidden = true;
-    buttons.forEach((b,i) => {
+    buttons.forEach(b => {
       b.setAttribute('aria-pressed', String(b.dataset.gift === gift));
-      if (b.dataset.gift === gift) card.className = 'postcard s' + i;
     });
     if (!motion.matches) card.animate?.([{transform:'rotate(-4deg) scale(.95)',opacity:.5}, {transform:'rotate(2deg)', opacity:1}], {duration:480,easing:'cubic-bezier(.15,.85,.2,1)'});
   }
   function url() {
-    return 'https://juliaturbasova.ru/' + (language() === 'en' ? 'en/' : '') + '?gift=' + gift + '#share';
+    return 'https://juliaturbasova.ru' + cardPath() + '.html';
   }
   async function copy() {
     try {
@@ -272,15 +264,31 @@
   buttons.forEach(b => b.onclick = () => { gift = b.dataset.gift; renderCard(); });
   $('#copy').onclick = copy;
   $('#send').onclick = async () => {
-    const text = $('#greeting').textContent;
+    const link = url();
+    const text = cards[gift][language()].join('\n\n');
+    const imagePath = cardPath() + '.jpg';
     if (!navigator.share) {
-      const target = new URL('https://t.me/share/url');
-      target.search = new URLSearchParams({url:url(),text});
-      window.open(target, '_blank', 'noopener,noreferrer');
+      const id = (language() === 'en' ? 'en_' : '') + gift;
+      window.open('https://t.me/juliaturbasovabot?start=card_' + id, '_blank', 'noopener,noreferrer');
       return;
     }
-    try { await navigator.share({text,url:url()}); }
-    catch (error) { if (error.name !== 'AbortError') await copy(); }
+    let payload = {text, url:link};
+    if (navigator.canShare && window.File) {
+      try {
+        const response = await fetch(imagePath);
+        const blob = await response.blob();
+        if (response.ok && blob.type === 'image/jpeg') {
+          const files = [new File([blob], imagePath.split('/').pop(), {type:blob.type})];
+          if (navigator.canShare({files})) payload = {files};
+        }
+      } catch { /* The text and link still work without the image. */ }
+    }
+    try { await navigator.share(payload); }
+    catch (error) {
+      if (error.name !== 'AbortError') status.textContent = language() === 'ru'
+        ? 'Не удалось отправить. Скачайте открытку или скопируйте ссылку.'
+        : 'Sharing failed. Download the card or copy its link.';
+    }
   };
   document.addEventListener('langchange', renderCard);
   renderCard();

@@ -27,13 +27,13 @@
 <link rel="icon" href="/images/daisy.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 <link rel="preload" as="font" href="/fonts/manrope-cyrillic.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/style.css?v=sage1">
+<link rel="stylesheet" href="/css/style.css?v=cards1">
 <link rel="preload" as="image" href="/images/name-ru.svg">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://juliaturbasova.ru/#person","name":"Юлия Турбасова","alternateName":["Турбасова Юлия Игоревна","Julia Turbasova"],"url":"https://juliaturbasova.ru/","jobTitle":"Психолог","image":"https://juliaturbasova.ru/images/julia-1.jpg","sameAs":["https://t.me/psycho_julia","https://vk.ru/club240296520","https://t.me/berezhny_dialog","https://www.avito.ru/user/74664c97c73a208ea9275a5a7291e1ad/profile?src=sharing"]},{"@type":"WebSite","url":"https://juliaturbasova.ru/","name":"Юлия Турбасова","publisher":{"@id":"https://juliaturbasova.ru/#person"},"inLanguage":["ru","en"]},{"@type":"Service","name":"Онлайн-консультация психолога","provider":{"@id":"https://juliaturbasova.ru/#person"},"offers":[{"@type":"Offer","name":"Диагностическая консультация","description":"Диагностическая консультация · 60 минут","price":1000,"priceCurrency":"RUB","url":"https://juliaturbasova.ru/#pricing"},{"@type":"Offer","name":"Регулярные сессии","description":"Регулярные сессии · 60 минут","price":1500,"priceCurrency":"RUB","url":"https://juliaturbasova.ru/#pricing"},{"@type":"Offer","name":"Расширенная сессия","description":"Расширенная сессия · 80 минут","price":2000,"priceCurrency":"RUB","url":"https://juliaturbasova.ru/#pricing"}]},{"@type":"FAQPage","url":"https://juliaturbasova.ru/#faq","inLanguage":"ru","mainEntity":[{"@type":"Question","name":"Как проходят консультации?","acceptedAnswer":{"@type":"Answer","text":"Консультации проходят онлайн в Яндекс Телемосте. Ссылка придёт в бот, через который вы записались."}},{"@type":"Question","name":"Сколько длится сессия и сколько она стоит?","acceptedAnswer":{"@type":"Answer","text":"Диагностическая консультация — 60 минут, 1000 ₽; регулярная сессия — 60 минут, 1500 ₽; расширенная — 80 минут, 2000 ₽."}},{"@type":"Question","name":"Когда нужно платить?","acceptedAnswer":{"@type":"Answer","text":"В течение 15 минут после бронирования внесите 50% стоимости и пришлите скриншот в бот. Иначе время освободится. Остаток оплатите после консультации."}},{"@type":"Question","name":"Можно ли отменить или перенести консультацию?","acceptedAnswer":{"@type":"Answer","text":"Да. Отмена или перенос бесплатны, если вы сообщите не позднее чем за 24 часа до начала. Более поздние изменения согласуем индивидуально."}},{"@type":"Question","name":"Как быстро вы ответите?","acceptedAnswer":{"@type":"Answer","text":"Отвечаю в течение дня"}},{"@type":"Question","name":"Это экстренная помощь?","acceptedAnswer":{"@type":"Answer","text":"Нет. Онлайн-консультации не заменяют экстренную помощь. Если вам или кому-то рядом угрожает опасность, позвоните по единому номеру экстренных служб 112 (в России) или обратитесь в местную экстренную службу."}}]}]}</script>
-<script defer src="/js/i18n.js?v=portrait2"></script>
-<script defer src="/js/app.js?v=portrait2"></script>
-<script defer src="/js/booking.js?v=portrait2"></script>
-<script defer src="/js/quiz.js?v=portrait2"></script>
+<script defer src="/js/i18n.js?v=cards1"></script>
+<script defer src="/js/app.js?v=cards1"></script>
+<script defer src="/js/booking.js?v=cards1"></script>
+<script defer src="/js/quiz.js?v=cards1"></script>
 </head><body>
 <a class="skip" href="#booking" data-swap="Skip to booking">К записи</a>
 <noscript><a class="no-js" href="/en/">EN</a></noscript>
@@ -246,24 +246,28 @@
     <div data-reveal>
       <div class="invitation">
         <h2 data-swap="A card for you!">Вам открытка!</h2>
-        <p data-swap="Someone is thinking of you. Keep this short practice for yourself or pass it on.">Кто-то захотел вас поддержать. Эту маленькую практику можно сохранить или передать дальше.</p>
+        <p data-swap="Someone is thinking of you. Keep this card for yourself or pass it on.">Кто-то захотел вас поддержать. Открытку можно сохранить или передать дальше.</p>
         <a class="more" href="#about" data-swap="Meet Julia">Познакомиться с Юлией</a>
       </div>
       <h2 data-swap="Send a little warmth">Отправьте немного тепла</h2>
-      <p data-swap="Pick a card with a short exercise for someone you care about. The link contains no name or booking details.">Выберите открытку с маленькой практикой и поделитесь ею с близким человеком. В ссылке нет вашего имени или данных о записи.</p>
-      <div class="gifts" role="group" aria-label="Открытки" data-swap-aria-label="Cards">
+      <p data-swap="Pick a message for someone you care about. Save the image or send a link to the card and a short exercise.">Выберите слова для близкого человека. Сохраните картинку или отправьте ссылку на открытку с короткой практикой.</p>
+      <div class="gifts" data-cards="{&quot;here&quot;:{&quot;ru&quot;:[&quot;Я рядом&quot;,&quot;Если захочешь поговорить, я выслушаю. А если слов пока нет, можно просто помолчать вместе.&quot;],&quot;en&quot;:[&quot;I’m here for you&quot;,&quot;If you want to talk, I’ll listen. If you don’t have the words yet, we can just sit together.&quot;]},&quot;kind&quot;:{&quot;ru&quot;:[&quot;Можно быть к себе добрее&quot;,&quot;Ты столько делаешь для других. Мне хочется, чтобы сегодня немного этой заботы досталось и тебе.&quot;],&quot;en&quot;:[&quot;Be kind to yourself&quot;,&quot;You do so much for other people. I hope you save a little of that kindness for yourself today.&quot;]},&quot;rest&quot;:{&quot;ru&quot;:[&quot;Время выдохнуть&quot;,&quot;Пусть у тебя сегодня будет хотя бы несколько минут, когда никуда не нужно спешить. Даже с ответом на эту открытку.&quot;],&quot;en&quot;:[&quot;Time for a pause&quot;,&quot;I hope you get a few minutes today with nowhere to rush to. Even a reply to this card can wait.&quot;]}}" role="group" aria-label="Открытки" data-swap-aria-label="Cards">
         <button data-gift="here" data-swap="Grounding">Опора</button>
         <button data-gift="kind" data-swap="Kindness">Забота</button>
         <button data-gift="rest" data-swap="Pause">Пауза</button>
       </div>
       <div class="cta-row"><button class="btn btn-primary arrow" id="send" data-swap="Share card">Поделиться</button>
+        <a class="btn" id="saveCard" href="/cards/here.jpg" download data-swap="Download">Скачать</a>
         <button class="more" id="copy" data-swap="Copy link">Скопировать ссылку</button></div>
       <p role="status" id="copyStatus"></p>
       <input id="copyLink" readonly hidden aria-label="Ссылка" data-swap-aria-label="Link">
     </div>
     <div class="postcard" aria-live="polite">
-      <i class="sketch" aria-hidden="true"></i>
-      <h3 id="greeting"></h3><p id="practice"></p>
+      <a id="openCard" href="/cards/here.html">
+        <img id="cardImage" width="1200" height="900" loading="lazy" alt="">
+        <span class="sr" id="greeting"></span><span class="sr" id="practice"></span>
+        <span class="arrow" data-swap="Open card and exercise">Открыть с практикой</span>
+      </a>
     </div>
   </div>
 </section>

@@ -1,0 +1,13 @@
+main{width:min(92%,680px);margin:0 auto;text-align:center;padding:1.6rem 0 3rem}
+nav{display:flex;justify-content:space-between;font-size:.95rem}
+.letter{container-type:inline-size;display:flex;flex-direction:column;justify-content:center;align-items:center;aspect-ratio:4/3;position:relative;isolation:isolate;border-radius:22px;margin:1.5rem 0;background:#e2eee3}
+.kind{background:#f6e2e6}
+.rest{background:#e5eee9}
+.letter:before{content:"";position:absolute;inset:3.5%;border:1px solid #27543e55;border-radius:4cqw;z-index:-1}
+.letter:after{content:"";position:absolute;bottom:2.2%;width:7%;aspect-ratio:1;background:inherit;border-radius:50%}
+.letter .sketch{width:29%;margin:-2% 0 -1%}
+.letter h1{font:600 6.4cqw/1.2 var(--hand);letter-spacing:-.06em;color:var(--pine)}
+.letter p{max-width:79%;font-size:3.25cqw;line-height:1.42;text-wrap:balance;margin:2.6% 0 5%}
+.letter p:after{content:"";position:absolute;bottom:2.9%;left:47.2%;width:5.6%;aspect-ratio:1;background:url(/images/daisy.svg) center/contain no-repeat;z-index:1}
+section{margin:2rem auto;padding:1.8rem 0;border-block:1px solid var(--line);text-align:left}
+section h2{font:700 1.4rem Manrope,sans-serif;letter-spacing:-.035em;text-align:left;margin-bottom:.6rem}

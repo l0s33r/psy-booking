@@ -1,8 +1,8 @@
 """Consent, deletion and sharing rules in the client interfaces."""
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
-from urllib.parse import parse_qs, urlsplit
+from unittest.mock import AsyncMock, Mock
+from aiogram.types import Message
 
 import pytest
 
@@ -60,15 +60,23 @@ def test_document_links_cover_both_languages():
     assert len(links) == 10
 
 
-def test_share_links_are_public_and_contain_no_client_identifier(path):
+def test_card_delivery_has_no_booking_or_caption(path):
     msg = message()
     asyncio.run(client.share_card(msg))
     rows = msg.answer.await_args.kwargs["reply_markup"].inline_keyboard
-    for row, card in zip(rows[:3], ("here", "kind", "rest"), strict=True):
-        url = urlsplit(row[0].url)
-        assert url.hostname == "t.me"
-        assert "64291" not in row[0].url
-        assert parse_qs(url.query)["url"] == [f"https://juliaturbasova.ru/?gift={card}#share"]
+    for row, key in zip(rows[:3], ("here", "kind", "rest"), strict=True):
+        data = row[0].callback_data
+        assert data == f"card|{key}"
+        photo = AsyncMock()
+        cb = SimpleNamespace(data=data, answer=AsyncMock(), message=Mock(spec=Message, answer_photo=photo))
+        asyncio.run(client.send_card(cb))
+        photo.assert_awaited_once()
+        file, = photo.await_args.args
+        assert file.path.name == key + ".jpg" and file.path.read_bytes().startswith(b"\xff\xd8")
+        assert "caption" not in photo.await_args.kwargs
+    cb.data = "card|../avatar"
+    asyncio.run(client.send_card(cb))
+    photo.assert_awaited_once()
     assert db.get_user(path, 64291) is None
 
 
@@ -76,3 +84,15 @@ def test_share_links_are_public_and_contain_no_client_identifier(path):
                                    "/start book_20301231_1160", "/start book_20301231_1000_diag|123"])
 def test_invalid_start_parameters_are_rejected(text):
     assert channel_flow.parse_start_payload(text) is None
+
+
+@pytest.mark.parametrize("key", ["here", "kind", "rest", "en_here", "en_kind", "en_rest"])
+def test_card_start_sends_only_the_selected_photo(path, key):
+    msg = message()
+    msg.text = "/start card_" + key
+    msg.answer_photo = AsyncMock()
+    asyncio.run(client.cmd_start(msg, AsyncMock()))
+    msg.answer.assert_not_awaited()
+    photo, = msg.answer_photo.await_args.args
+    assert photo.path.name == key.replace("_", "-") + ".jpg" and photo.path.exists()
+    assert db.get_user(path, msg.from_user.id) is None

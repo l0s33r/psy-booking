@@ -85,7 +85,9 @@ The [Russian](https://juliaturbasova.ru/) and [English](https://juliaturbasova.r
 
 ### Sharing a card
 
-Visitors can [choose a card](https://juliaturbasova.ru/#share) or use `/share` in Telegram. A referral such as `/?gift=rest#share` opens a grounding, kindness or rest exercise. Only the card and language are encoded. The sender receives no booking reports. Prices are the same for everyone.
+Visitors can [choose a card](https://juliaturbasova.ru/#share) or use `/share` in Telegram. The bot sends a standalone photo to forward. Compatible browsers share the JPEG directly. A download and a public [card page with a short exercise](https://juliaturbasova.ru/cards/rest.html) are also available. Older gift links still work. Links carry no sender or booking identifiers.
+
+After editing `scripts/cards.json`, run `node scripts/pages.mjs` and `python scripts/render_cards.py` with Playwright Chromium installed. Commit the generated HTML and JPEG files together. The release builder includes the images in the bot package.
 
 ![A shared support card](docs/screenshots/site-desktop.jpg)
 

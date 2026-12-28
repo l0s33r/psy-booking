@@ -197,10 +197,10 @@ details p{padding:0 2rem 1.6rem 0}
 #share .two{grid-template-columns:1.18fr 1fr}
 .gifts{gap:.5rem;margin:1.45rem 0}
 .gifts button{padding:.65rem 1.1rem;font-weight:700}
-.postcard{display:grid;align-content:center;text-align:center;background:var(--paper);rotate:1deg;box-shadow:0 12px 28px #1d302812;border:6px solid white;min-height:390px}
-.postcard.s1{background:var(--blush)}
-.postcard.s2{background:var(--sage)}
-.postcard h3{font:600 clamp(1.6rem,2.6vw,2.5rem)/1.12 var(--hand);margin:.65rem auto}
+.postcard{background:white;rotate:1deg;box-shadow:0 12px 28px #1d302812;padding:7px;text-align:center;width:100%}
+#openCard{display:block;text-decoration:none}
+#openCard img{width:100%;border-radius:clamp(18px,2vw,31px)}
+#openCard .arrow{padding:.85rem 0;font-size:.95rem;color:var(--pine)}
 #copyStatus{font-size:.96rem;min-height:1.6rem;margin-top:.8rem}
 #copyLink{width:100%}
 #contacts .chips,.footer .legal{margin-top:1.6rem}
@@ -309,8 +309,6 @@ details p{padding:0 2rem 1.6rem 0}
  .day{max-width:58px;justify-self:center}
  .booking .wrap{width:94%}
  .booking .sub{padding-inline:10px}
- .postcard{min-height:350px}
- .postcard .sketch{width:150px}
  #share .postcard{order:-1}
  #share h2{font-size:2rem}
  .cookie{padding:12px 14px;font-size:.8rem}

@@ -6,13 +6,14 @@ import html
 import logging
 import re
 from datetime import datetime, timedelta
-from urllib.parse import urlencode
+from pathlib import Path
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import (
     CallbackQuery,
+    FSInputFile,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
@@ -243,6 +244,11 @@ async def cmd_start(message: Message, state: FSMContext) -> None:
     if message.from_user is not None and _has_consent(message.from_user.id):
         _clear_pending_reschedule(message.from_user.id)
 
+    card = re.fullmatch(r"/start(?:@\w+)?\s+card_(en_)?([a-z]+)", message.text or "")
+    if card and card[2] in CARDS:
+        await _deliver_card(message, card[2], english=bool(card[1]))
+        return
+
     preset = _parse_start_payload(message.text)
     if preset and message.from_user is not None:
         date, time, fmt = preset
@@ -302,21 +308,45 @@ async def open_documents(callback: CallbackQuery) -> None:
         await documents(callback.message)
 
 
+CARDS = {"here": "Я рядом", "kind": "Можно быть к себе добрее", "rest": "Время выдохнуть"}
+CARD_DIR = Path(__file__).resolve().parents[1] / "cards"
+if not CARD_DIR.is_dir():
+    CARD_DIR = Path(__file__).resolve().parents[3] / "site" / "cards"
+
+
 @router.message(Command("share"))
 @router.message(F.text == "🌼 Открытки")
 async def share_card(message: Message) -> None:
     builder = InlineKeyboardBuilder()
-    for key, title in (("here", "Я рядом"), ("kind", "Можно быть к себе добрее"), ("rest", "Время выдохнуть")):
-        link = f"https://juliaturbasova.ru/?gift={key}#share"
-        query = urlencode({"url": link, "text": title})
-        builder.button(text=title, url="https://t.me/share/url?" + query)
-    builder.button(text="Посмотреть открытки", url="https://juliaturbasova.ru/#share")
+    for key, title in CARDS.items():
+        builder.button(text=title, callback_data=f"card|{key}")
+    builder.button(text="Открытки с практиками", url="https://juliaturbasova.ru/#share")
     builder.adjust(1)
     await message.answer(
-        "Выберите открытку, а затем получателя в Telegram. "
-        "В ссылке нет вашего имени, данных о записи или оплате.",
+        "Выберите открытку. Бот пришлёт её отдельной картинкой без подписи. "
+        "Сохраните её или нажмите «Переслать» и выберите близкого человека.",
         reply_markup=builder.as_markup(),
     )
+
+
+@router.callback_query(F.data.startswith("card|"))
+async def send_card(callback: CallbackQuery) -> None:
+    key = callback.data.partition("|")[2]
+    if key not in CARDS or not isinstance(callback.message, Message):
+        await callback.answer("Выберите открытку заново через /share", show_alert=True)
+        return
+    await callback.answer()
+    await _deliver_card(callback.message, key)
+
+
+async def _deliver_card(message: Message, key: str, *, english: bool = False) -> None:
+    name = ("en-" if english else "") + key
+    try:
+        await message.answer_photo(FSInputFile(CARD_DIR / f"{name}.jpg"))
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Card delivery failed (%s)", type(exc).__name__)
+        notice = "Download the card here" if english else "Картинка не отправилась. Сохранить её можно здесь"
+        await message.answer(f"{notice}\nhttps://juliaturbasova.ru/cards/{name}.html")
 
 
 @router.message(Command("help"))
