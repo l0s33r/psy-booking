@@ -103,13 +103,14 @@ def test_public_tariffs_match_bot_and_calendar():
 
     site = Path(__file__).resolve().parents[2] / "site"
     html = (site / "index.html").read_text(encoding="utf-8")
+    english = (site / "js/i18n.js").read_text(encoding="utf-8")
     offers = re.findall(r'\{"@type": "Offer",[^{}]+\}', html)
     assert len(offers) == 3
     for n, code in enumerate(("diag", "regular", "extended"), 1):
         price, minutes = payment.FORMAT_PRICES[code], ics.FORMAT_DURATIONS[code]
         offer = json.loads(offers[n - 1])
-        assert offer["price"] == price and f"{minutes} minutes" in offer["description"]
-        label = html.split(f'value="{code}"', 1)[1].split("</label>", 1)[0]
-        assert f"{minutes} minutes" in label
-        assert f"{price:,} ₽" in label
-        assert offer["priceCurrency"] == "RUB"
+        assert offer["price"] == price and f"{minutes} минут" in offer["description"]
+        assert f'price{n}_duration">{minutes} минут' in html
+        assert f'price{n}_price">{price} ₽' in html
+        assert f"price{n}_duration: '{minutes} minutes'" in english
+        assert f"price{n}_price: '{price} RUB'" in english

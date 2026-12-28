@@ -48,7 +48,7 @@ def _start(booking: dict) -> datetime | None:
 
 
 def _client(booking: dict) -> str:
-    name = booking.get("display_name") or booking.get("client_name") or "unnamed"
+    name = booking.get("display_name") or booking.get("client_name") or "без имени"
     return f"{html.escape(str(name))} ({channels.label(booking.get('channel'))}, ID {booking.get('channel_user_id') or booking.get('tg_id')})"
 
 
@@ -58,17 +58,17 @@ def _slot(booking: dict) -> str:
 
 def _meeting_text(booking: dict) -> str:
     return (
-        "🎥 <b>Your video session</b>\n\n"
+        "🎥 <b>Ваша видеовстреча</b>\n\n"
         f"📅 {format_date_label(booking['date'])}, {booking['time']}\n\n"
-        "Join Yandex Telemost:\n"
+        "Ссылка для входа в Яндекс Телемост:\n"
         f"{booking['meeting_url']}\n\n"
-        "Please join 2–3 minutes early. This link is for this "
-        "session only."
+        "Подключитесь за 2–3 минуты до начала. Ссылка создана для этой "
+        "консультации."
     )
 
 
 def _link_buttons(booking: dict) -> list[list[channels.Button]]:
-    return [[{"label": "Open Telemost", "url": booking["meeting_url"]}]]
+    return [[{"label": "Открыть Телемост", "url": booking["meeting_url"]}]]
 
 
 def _notify(
@@ -119,12 +119,12 @@ def _renotify_ambiguous(booking: dict, now: datetime) -> None:
     _notify(
         booking,
         "meeting_ambiguous",
-        "⏰ <b>Telemost: meeting status still uncertain</b>\n\n"
-        f"Booking #{booking_id}, {_slot(booking)}\n"
-        f"Client: {_client(booking)}\n\n"
-        "Check Telemost: if there is no meeting — "
+        "⏰ <b>Телемост: встреча всё ещё в неоднозначном состоянии</b>\n\n"
+        f"Запись №{booking_id}, {_slot(booking)}\n"
+        f"Клиент: {_client(booking)}\n\n"
+        "Проверьте Телемост: если встречи нет — "
         f"<code>/meeting retry {booking_id}</code>, "
-        f"if a meeting exists — <code>/meeting resolve {booking_id} https://…</code>.",
+        f"если есть — <code>/meeting resolve {booking_id} https://…</code>.",
     )
 
 
@@ -144,12 +144,12 @@ async def _create_meeting(session, booking: dict) -> None:
         _notify(
             booking,
             "meeting_failed",
-            "❌ <b>Telemost: authentication error</b>\n\n"
-            f"Booking #{booking_id}, {_slot(booking)}\n"
-            f"Client: {_client(booking)}\n"
-            f"Error: {html.escape(redact.redact_text(str(exc)))[:160]}\n\n"
-            "Automatic retries disabled. Check TELEMOST_OAUTH_TOKEN and permissions for the "
-            "application (telemost-api:conferences.create).",
+            "❌ <b>Телемост: ошибка авторизации</b>\n\n"
+            f"Запись №{booking_id}, {_slot(booking)}\n"
+            f"Клиент: {_client(booking)}\n"
+            f"Ошибка: {html.escape(redact.redact_text(str(exc)))[:160]}\n\n"
+            "Автоповторы отключены. Проверьте TELEMOST_OAUTH_TOKEN и права "
+            "приложения (telemost-api:conferences.create).",
         )
         return
     except telemost.TelemostAmbiguous as exc:
@@ -157,13 +157,13 @@ async def _create_meeting(session, booking: dict) -> None:
         _notify(
             booking,
             "meeting_ambiguous",
-            "⚠️ <b>Telemost: uncertain result</b>\n\n"
-            f"Booking #{booking_id}, {_slot(booking)}\n"
-            f"Client: {_client(booking)}\n"
-            f"Error: {html.escape(redact.redact_text(str(exc)))[:160]}\n\n"
-            "A meeting may already exist. Automatic retries disabled, to avoid "
-            "duplicates. Check your meetings in Yandex Telemost "
-            "and create a link manually if needed.",
+            "⚠️ <b>Телемост: неоднозначный результат</b>\n\n"
+            f"Запись №{booking_id}, {_slot(booking)}\n"
+            f"Клиент: {_client(booking)}\n"
+            f"Ошибка: {html.escape(redact.redact_text(str(exc)))[:160]}\n\n"
+            "Встреча могла быть создана. Автоповтор отключён, чтобы не "
+            "создавать дубликаты. Проверьте конференции в Яндекс Телемосте "
+            "и при необходимости создайте ссылку вручную.",
         )
         return
     except telemost.TelemostError as exc:
@@ -176,24 +176,24 @@ async def _create_meeting(session, booking: dict) -> None:
             _notify(
                 booking,
                 "meeting_retry",
-                "⚠️ <b>Telemost: temporary error</b>\n\n"
-                f"Booking #{booking_id}, {_slot(booking)}\n"
-                f"Client: {_client(booking)}\n"
-                f"Attempt {attempts} of {config.MEETING_MAX_ATTEMPTS}, "
-                f"retry in {delay} s.\n"
-                f"Error: {html.escape(redact.redact_text(str(exc)))[:160]}",
+                "⚠️ <b>Телемост: временная ошибка</b>\n\n"
+                f"Запись №{booking_id}, {_slot(booking)}\n"
+                f"Клиент: {_client(booking)}\n"
+                f"Попытка {attempts} из {config.MEETING_MAX_ATTEMPTS}, "
+                f"повтор через {delay} с.\n"
+                f"Ошибка: {html.escape(redact.redact_text(str(exc)))[:160]}",
             )
         else:
             db.fail_meeting(config.DB_PATH, booking_id, "failed_final", str(exc))
             _notify(
                 booking,
                 "meeting_failed",
-                "❌ <b>Telemost: meeting not created</b>\n\n"
-                f"Booking #{booking_id}, {_slot(booking)}\n"
-                f"Client: {_client(booking)}\n"
-                f"Attempts: {attempts}.\n"
-                f"Error: {html.escape(redact.redact_text(str(exc)))[:160]}\n\n"
-                "Create the meeting and send the link to the client manually.",
+                "❌ <b>Телемост: встреча не создана</b>\n\n"
+                f"Запись №{booking_id}, {_slot(booking)}\n"
+                f"Клиент: {_client(booking)}\n"
+                f"Попыток: {attempts}.\n"
+                f"Ошибка: {html.escape(redact.redact_text(str(exc)))[:160]}\n\n"
+                "Создайте встречу и отправьте ссылку клиенту вручную.",
             )
         return
     except Exception as exc:  # noqa: BLE001 - never kill the scheduler
@@ -202,10 +202,10 @@ async def _create_meeting(session, booking: dict) -> None:
         _notify(
             booking,
             "meeting_ambiguous",
-            "⚠️ <b>Telemost: unknown error</b>\n\n"
-            f"Booking #{booking_id}, {_slot(booking)}\n"
-            f"Error: {html.escape(exc.__class__.__name__)}\n\n"
-            "Automatic retries disabled. Check manually.",
+            "⚠️ <b>Телемост: неизвестная ошибка</b>\n\n"
+            f"Запись №{booking_id}, {_slot(booking)}\n"
+            f"Ошибка: {html.escape(exc.__class__.__name__)}\n\n"
+            "Автоповтор отключён. Проверьте вручную.",
         )
         return
 
@@ -213,11 +213,11 @@ async def _create_meeting(session, booking: dict) -> None:
     _notify(
         booking,
         "meeting_created",
-        "✅ <b>Telemost meeting created</b>\n\n"
-        f"Booking #{booking_id}, {_slot(booking)}\n"
-        f"Client: {_client(booking)}\n"
-        f"ID meeting: {html.escape(meeting['id'])}\n"
-        f"Link: {html.escape(meeting['join_url'])}",
+        "✅ <b>Встреча в Телемосте создана</b>\n\n"
+        f"Запись №{booking_id}, {_slot(booking)}\n"
+        f"Клиент: {_client(booking)}\n"
+        f"ID встречи: {html.escape(meeting['id'])}\n"
+        f"Ссылка: {html.escape(meeting['join_url'])}",
     )
     logger.info("Meeting created for booking %s", booking_id)
 
@@ -237,9 +237,9 @@ async def _deliver_link(bot: Bot, session, booking: dict) -> None:
         _notify(
             booking,
             "link_failed",
-            "❌ <b>Link not sent</b>\n\n"
-            f"Booking #{booking_id}, {_slot(booking)}\n"
-            f"Booking has no ID client on channel. Send the link manually:\n"
+            "❌ <b>Ссылка не отправлена</b>\n\n"
+            f"Запись №{booking_id}, {_slot(booking)}\n"
+            f"В записи нет ID клиента в канале. Отправьте ссылку вручную:\n"
             f"{html.escape(str(booking.get('meeting_url')))}",
         )
         return
@@ -272,13 +272,13 @@ async def _deliver_link(bot: Bot, session, booking: dict) -> None:
             _notify(
                 booking,
                 "link_failed" if final else "link_retry",
-                ("❌ <b>Link not delivered</b>" if final else "⚠️ <b>Link not delivered, will retry</b>")
+                ("❌ <b>Ссылка не доставлена</b>" if final else "⚠️ <b>Ссылка не доставлена, будет повтор</b>")
                 + "\n\n"
-                f"Booking #{booking_id}, {_slot(booking)}\n"
-                f"Client: {_client(booking)}\n"
-                f"Attempt {attempts} of {LINK_MAX_ATTEMPTS}.\n"
-                f"Error: {html.escape(redact.redact_text(str(exc)))[:160]}\n\n"
-                "Link (you can send it manually):\n"
+                f"Запись №{booking_id}, {_slot(booking)}\n"
+                f"Клиент: {_client(booking)}\n"
+                f"Попытка {attempts} из {LINK_MAX_ATTEMPTS}.\n"
+                f"Ошибка: {html.escape(redact.redact_text(str(exc)))[:160]}\n\n"
+                "Ссылка (можно отправить вручную):\n"
                 f"{html.escape(str(booking.get('meeting_url')))}",
             )
         logger.warning("Link delivery failed for booking %s: %s", booking_id, exc)
@@ -288,10 +288,10 @@ async def _deliver_link(bot: Bot, session, booking: dict) -> None:
     _notify(
         booking,
         "link_sent",
-        "✅ <b>Link sent to client</b>\n\n"
-        f"Booking #{booking_id}, {_slot(booking)}\n"
-        f"Client: {_client(booking)}\n"
-        f"Channel: {channels.label(channel)}",
+        "✅ <b>Ссылка отправлена клиенту</b>\n\n"
+        f"Запись №{booking_id}, {_slot(booking)}\n"
+        f"Клиент: {_client(booking)}\n"
+        f"Канал: {channels.label(channel)}",
     )
     logger.info("Join link delivered for booking %s via %s", booking_id, channel)
 
@@ -327,11 +327,11 @@ async def _scan(bot: Bot, t_session, c_session) -> None:
         _notify(
             booking,
             "meeting_ambiguous",
-            "⚠️ <b>Telemost: meeting creation interrupted</b>\n\n"
-            f"Booking #{booking['id']}, {_slot(booking)}\n"
-            f"Client: {_client(booking)}\n\n"
-            "Process interrupted during request. A meeting may already exist — "
-            "automatic retries disabled. Check Telemost manually.",
+            "⚠️ <b>Телемост: прерванное создание встречи</b>\n\n"
+            f"Запись №{booking['id']}, {_slot(booking)}\n"
+            f"Клиент: {_client(booking)}\n\n"
+            "Процесс прервался во время запроса. Встреча могла быть создана — "
+            "автоповтор отключён. Проверьте Телемост вручную.",
         )
 
     # 1b. Queue 24-hour reminders for bookings starting in ~24 hours.
@@ -342,18 +342,18 @@ async def _scan(bot: Bot, t_session, c_session) -> None:
         if not user_id:
             continue
         reminder_text = (
-            "Reminder: tomorrow, "
+            "Напоминаю: завтра, "
             + _slot(booking)
-            + ", you have a consultation.\n"
-            "Your meeting link will arrive here 15 minutes before the session.\n"
-            "If your plans have changed, cancel or reschedule via “My bookings”."
+            + ", состоится консультация.\n"
+            "Ссылка на видеовстречу придёт сюда за 15 минут до начала.\n"
+            "Если планы изменились, отмените или перенесите запись через «Мои записи»."
         )
         if booking.get("payment_state") == "awaiting_prepay" and booking.get(
             "payment_prepay_amount"
         ):
             reminder_text += (
-                f"\n💳 Deposit {booking['payment_prepay_amount']} ₽ has not yet been "
-                "confirmed — send your payment screenshot in the bot."
+                f"\n💳 Предоплата {booking['payment_prepay_amount']} ₽ ещё не "
+                "подтверждена — пришлите скриншот оплаты в боте."
             )
         db.queue_channel_message(
             config.DB_PATH,
@@ -369,11 +369,11 @@ async def _scan(bot: Bot, t_session, c_session) -> None:
             config.DB_PATH,
             waiter["channel"],
             str(waiter["user_id"]),
-            "🔔 A time has opened up: "
+            "🔔 Освободилось время: "
             + _slot(waiter)
             + ".\n"
-            "To book this time, open the bot and tap “Book a session” — "
-            "the slot may go quickly.",
+            "Чтобы занять этот слот, откройте бота и нажмите «Записаться» — "
+            "время может быстро уйти.",
         )
         db.mark_waitlist_notified(config.DB_PATH, int(waiter["id"]))
 
@@ -393,11 +393,11 @@ async def _scan(bot: Bot, t_session, c_session) -> None:
             else:
                 _warn_once(
                     f"telemost_cancel_fail:{booking['id']}",
-                    "⚠️ <b>Telemost: could not cancel meeting</b>\n\n"
-                    f"Booking #{booking['id']}, {_slot(booking)}\n"
-                    f"Client: {_client(booking)}\n\n"
-                    "The cancelled meeting may still be in Telemost. "
-                    "Cancel it manually.",
+                    "⚠️ <b>Телемост: не удалось отменить встречу</b>\n\n"
+                    f"Запись №{booking['id']}, {_slot(booking)}\n"
+                    f"Клиент: {_client(booking)}\n\n"
+                    "Встреча отменённой записи могла остаться в Телемост. "
+                    "Отмените её вручную.",
                     booking_id=int(booking["id"]),
                 )
 
@@ -431,22 +431,22 @@ async def _scan(bot: Bot, t_session, c_session) -> None:
                 _notify(
                     booking,
                     "meeting_late",
-                    "⚠️ <b>Missed meeting creation window</b>\n\n"
-                    f"Booking #{booking['id']}, {_slot(booking)}\n"
-                    f"Client: {_client(booking)}\n\n"
-                    "The session has already started, no link was automatically "
-                    "created. Contact the client.",
+                    "⚠️ <b>Пропущено время подготовки встречи</b>\n\n"
+                    f"Запись №{booking['id']}, {_slot(booking)}\n"
+                    f"Клиент: {_client(booking)}\n\n"
+                    "Консультация уже началась, ссылка автоматически не "
+                    "создавалась. Свяжитесь с клиентом.",
                 )
             continue
 
         if not configured:
             _warn_once(
                 f"no_token:{booking['id']}",
-                "⚠️ <b>Telemost is not configured</b>\n\n"
-                f"Booking #{booking['id']}, {_slot(booking)}\n"
-                f"Client: {_client(booking)}\n\n"
-                "Missing TELEMOST_OAUTH_TOKEN, meeting not created. Add "
-                "token — the scheduler will pick up the booking on its next check.",
+                "⚠️ <b>Телемост не настроен</b>\n\n"
+                f"Запись №{booking['id']}, {_slot(booking)}\n"
+                f"Клиент: {_client(booking)}\n\n"
+                "Не задан TELEMOST_OAUTH_TOKEN, встреча не создана. Добавьте "
+                "токен — система подхватит запись при следующей проверке.",
                 booking_id=int(booking["id"]),
             )
             continue
@@ -463,10 +463,10 @@ async def _scan(bot: Bot, t_session, c_session) -> None:
                 _notify(
                     booking,
                     "meeting_failed",
-                    "❌ <b>Telemost: retry limit reached</b>\n\n"
-                    f"Booking #{booking['id']}, {_slot(booking)}\n"
-                    f"Client: {_client(booking)}\n\n"
-                    "Create the meeting and send the link to the client manually.",
+                    "❌ <b>Телемост: исчерпаны попытки</b>\n\n"
+                    f"Запись №{booking['id']}, {_slot(booking)}\n"
+                    f"Клиент: {_client(booking)}\n\n"
+                    "Создайте встречу и отправьте ссылку клиенту вручную.",
                 )
                 continue
 

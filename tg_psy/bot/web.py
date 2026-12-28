@@ -1,6 +1,6 @@
-"""Legacy website bookings and notification outbox.
+"""Website integration (reference implementation, stdlib only).
 
-The website reads the same SQLite file as the bots, so there is
+The website (PHP) reads and writes the SAME SQLite file as the bot, so there is
 one source of truth for schedule and bookings:
 
 * availability  = working windows (``availability``) cut into SLOT_MINUTES slots,
@@ -10,8 +10,8 @@ one source of truth for schedule and bookings:
                   Telegram and website therefore cannot take the same slot;
 * notification  = row in ``outbox``; the bot delivers it to the psychologist.
 
-New bookings are confirmed in the bots. The public PHP endpoint returns
-410 for legacy submissions. Historical records still need retention and delivery.
+``public_html/api/*.php`` implement exactly the same rules; this module is the
+tested reference (tests/test_web.py) and powers the local dev server.
 """
 
 import html
@@ -264,17 +264,17 @@ def render_notification(row: dict[str, Any]) -> str:
     e = lambda value: html.escape(str(value)) if value else "—"  # noqa: E731
     label = slots.format_date_label(row["date"])
     if row.get("pii_purged_at"):
-        return f"🌐 Booking #{row['id']} ({label}, {row['time']}): personal data already erased."
+        return f"🌐 Запись №{row['id']} ({label}, {row['time']}): личные данные уже удалены."
     return (
-        "🌐 <b>New website booking</b>\n\n"
-        f"First name: {e(row['client_name'])}\n"
-        f"Last name: {e(row['client_surname'])}\n"
-        f"Phone: {e(row['phone'])}\n"
-        f"Social profile: {e(row['social'])}\n"
-        f"Date: {label} ({row['date']})\n"
-        f"Time: {row['time']}\n"
-        f"Booking #{row['id']} · code {row['ref']}\n\n"
-        "Cancel: “/admin” → “📆 Schedule” → date."
+        "🌐 <b>Новая запись с сайта</b>\n\n"
+        f"Имя: {e(row['client_name'])}\n"
+        f"Фамилия: {e(row['client_surname'])}\n"
+        f"Телефон: {e(row['phone'])}\n"
+        f"Соцсеть: {e(row['social'])}\n"
+        f"Дата: {label} ({row['date']})\n"
+        f"Время: {row['time']}\n"
+        f"Запись №{row['id']} · код {row['ref']}\n\n"
+        "Отмена: «/admin» → «📆 Расписание» → дата."
     )
 
 

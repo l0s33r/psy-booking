@@ -8,14 +8,14 @@ from bot import channels, config
 
 
 def test_plain_strips_telegram_html_and_unescapes():
-    text = "<b>Bold</b> &amp; <i>italic</i> <a href='https://x'>link</a>"
-    assert channels.plain(text) == "Bold & italic link"
+    text = "<b>Жирный</b> &amp; <i>курсив</i> <a href='https://x'>ссылка</a>"
+    assert channels.plain(text) == "Жирный & курсив ссылка"
 
 
 def test_label_known_and_unknown():
     assert channels.label("vk") == "VK"
     assert channels.label(None) == "—"
-    assert channels.label("web") == "website"
+    assert channels.label("web") == "сайт"
 
 
 def test_vk_keyboard_supports_callback_and_link():
@@ -23,7 +23,7 @@ def test_vk_keyboard_supports_callback_and_link():
         channels.vk_keyboard(
             [
                 [{"label": "10:00", "payload": "time|2030-01-01|10:00"}],
-                [{"label": "Open", "url": "https://telemost.yandex.ru/j/1"}],
+                [{"label": "Открыть", "url": "https://telemost.yandex.ru/j/1"}],
             ]
         )
     )
@@ -39,15 +39,15 @@ def test_vk_keyboard_supports_callback_and_link():
 def test_max_keyboard_shape():
     keyboard = channels.max_keyboard(
         [
-            [{"label": "✅ Confirm", "payload": "confirm|2030-01-01|10:00"}],
-            [{"label": "Link", "url": "https://telemost.yandex.ru/j/1"}],
+            [{"label": "✅ Подтвердить", "payload": "confirm|2030-01-01|10:00"}],
+            [{"label": "Ссылка", "url": "https://telemost.yandex.ru/j/1"}],
         ]
     )
     assert keyboard["type"] == "inline_keyboard"
     rows = keyboard["payload"]["buttons"]
     assert rows[0][0] == {
         "type": "callback",
-        "text": "✅ Confirm",
+        "text": "✅ Подтвердить",
         "payload": "confirm|2030-01-01|10:00",
     }
     assert rows[1][0]["type"] == "link"

@@ -70,8 +70,8 @@ async def safe_send_many(
 def web_contact(booking: dict) -> str:
     """Escaped contact line of a website client (they have no Telegram account we can message)."""
     if booking.get("pii_purged_at"):
-        return "data erased"
-    parts = [booking.get("name") or "Unnamed", booking.get("phone"), booking.get("social")]
+        return "данные удалены"
+    parts = [booking.get("name") or "Без имени", booking.get("phone"), booking.get("social")]
     return " · ".join(html.escape(str(part)) for part in parts if part)
 
 
@@ -86,12 +86,12 @@ def booking_channel(booking: dict) -> str:
 def client_label(booking: dict) -> str:
     """Clickable Telegram profile, channel mention, or website contact details."""
     if booking.get("pii_purged_at"):
-        return "🗑 data erased"
+        return "🗑 данные удалены"
     channel = booking_channel(booking)
     if channel == "telegram" and booking.get("tg_id") is not None:
         return user_link(booking["tg_id"], booking.get("name") or booking.get("display_name"))
     if channel in ("vk", "max"):
-        name = html.escape(str(booking.get("display_name") or booking.get("client_name") or "Unnamed"))
+        name = html.escape(str(booking.get("display_name") or booking.get("client_name") or "Без имени"))
         label = channels.label(channel)
         return f"{label}: {name} (ID {html.escape(str(booking.get('channel_user_id') or '—'))})"
     return "🌐 " + web_contact(booking)
@@ -122,10 +122,10 @@ async def notify_client(
         db.add_admin_event(
             db_path(),
             "channel_error",
-            "⚠️ <b>Could not contact client</b>\n\n"
-            f"Channel: {channels.label(channel)}\n"
-            f"ID on: {html.escape(user_id)}\n"
-            f"Reason: {html.escape(channels.plain(str(exc)))[:160]}",
+            "⚠️ <b>Не удалось написать клиенту</b>\n\n"
+            f"Канал: {channels.label(channel)}\n"
+            f"ID в канале: {html.escape(user_id)}\n"
+            f"Причина: {html.escape(channels.plain(str(exc)))[:160]}",
             booking_id=int(booking["id"]),
         )
         return False
@@ -133,5 +133,5 @@ async def notify_client(
 
 def user_link(tg_id: int, name: str | None) -> str:
     """Build an HTML link that opens a Telegram user's profile."""
-    display_name = html.escape(name or "Unnamed")
+    display_name = html.escape(name or "Без имени")
     return f'<a href="tg://user?id={tg_id}">{display_name}</a>'

@@ -1,15 +1,13 @@
 [Unit]
-Description=Julia Turbasova booking service
+Description=Psychologist booking bot (Telegram + website sync)
 After=network-online.target
 Wants=network-online.target
-
 [Service]
-WorkingDirectory=%h/tg_psy
-ExecStart=%h/tg_psy/.venv/bin/python -m bot.main
-Restart=on-failure
+User=CHANGE_ME
+WorkingDirectory=/var/www/CHANGE_ME/tg_psy
+ExecStart=/var/www/CHANGE_ME/tg_psy/.venv/bin/python -m bot.main
+Restart=always
 RestartSec=5
 NoNewPrivileges=true
-UMask=0077
-
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target

@@ -6,7 +6,7 @@ Official API used:
   * ``messages.send``              (https://dev.vk.com/ru/method/messages.send)
 
 Requirements on the owner's side: a community access token with the
-"messages" scope, "Community messages" enabled and Long Poll API enabled.
+"messages" scope, "Сообщения сообщества" enabled and Long Poll API enabled.
 Without a token the bot task simply does not start.
 """
 
@@ -119,7 +119,7 @@ async def _handle_payment_photo(
     if not db.has_channel_consent(config.DB_PATH, "vk", user_id, config.CONSENT_VERSION):
         await channels.send(
             "vk", peer_id,
-            channel_flow.CONSENT_TEXT + "\nAfter giving consent, please send the screenshot again.",
+            channel_flow.CONSENT_TEXT + "\nПосле согласия пришлите скриншот ещё раз.",
             channel_flow.CONSENT_BUTTONS, session=session,
         )
         return
@@ -131,16 +131,16 @@ async def _handle_payment_photo(
     except Exception as exc:  # noqa: BLE001
         logger.warning("VK payment photo download failed: %s", exc.__class__.__name__)
     if not image_bytes:
-        text = "Could not download the screenshot. Please resend your payment screenshot."
+        text = "Не удалось загрузить скриншот. Пришлите скриншот оплаты ещё раз."
     else:
         result = await asyncio.to_thread(
             payment.submit_payment_proof,
             config.DB_PATH, "vk", user_id, image_bytes
         )
         if result["status"] == "duplicate":
-            text = "We already received this screenshot. Please wait for the administrator to verify payment."
+            text = "Этот скриншот уже был получен. Дождитесь подтверждения оплаты администратором."
         elif result["status"] != "ok":
-            text = "There is no booking, awaiting payment. You can send a screenshot after booking."
+            text = "Сейчас нет записи, ожидающей оплаты. Скриншот можно будет отправить после записи."
         else:
             text = await payment.forward_proof("vk", result, image_bytes)
     try:

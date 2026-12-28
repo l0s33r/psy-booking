@@ -56,7 +56,7 @@ async def main() -> int:
 
     print("OK id_len=", len(meeting["id"]), "url_len=", len(meeting["join_url"]))
     print("JOIN_URL=", meeting["join_url"])
-    print("Open the link in a browser. The meeting will remain in the Telemost account.")
+    print("Откройте ссылку в браузере. Встреча останется в аккаунте Телемоста.")
     return 0
 
 

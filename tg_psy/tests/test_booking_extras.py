@@ -1,6 +1,7 @@
 """Reschedule, waitlist, outbound queue, 24h reminder flags and ICS."""
 
 import asyncio
+import time
 from datetime import timedelta
 
 import pytest
@@ -24,7 +25,7 @@ def test_reschedule_moves_booking_and_preserves_format(path):
     date = _future()
     db.add_availability(path, date, "10:00", "13:30")
     old_id = db.create_channel_booking(
-        path, "vk", "42", date, "10:00", name="Test", format="extended",
+        path, "vk", "42", date, "10:00", name="Тест", format="extended",
         consent_version=config.CONSENT_VERSION,
     )
     assert old_id
@@ -36,7 +37,7 @@ def test_reschedule_moves_booking_and_preserves_format(path):
     assert moved["status"] == "active"
     assert (moved["date"], moved["time"]) == (date, "12:00")
     assert moved["format"] == "extended"
-    assert moved["client_name"] == "Test"
+    assert moved["client_name"] == "Тест"
 
 
 def test_reschedule_rejects_other_user_and_taken_slot(path):
@@ -58,8 +59,8 @@ def test_waitlist_due_only_when_slot_free(path):
     date = _future()
     db.add_availability(path, date, "10:00", "12:00")
     booking_id = db.create_channel_booking(path, "vk", "1", date, "10:00", name="Owner")
-    assert db.add_waitlist(path, "max", "55", "Waiter", date, "10:00") is True
-    assert db.add_waitlist(path, "max", "55", "Waiter", date, "10:00") is False  # duplicate
+    assert db.add_waitlist(path, "max", "55", "Ждун", date, "10:00") is True
+    assert db.add_waitlist(path, "max", "55", "Ждун", date, "10:00") is False  # duplicate
     assert db.waitlist_due(path, "2000-01-01T00:00:00") == []
 
     db.cancel_booking(path, booking_id)
@@ -78,7 +79,7 @@ def test_waitlist_due_today_slot_with_t_separator(path):
     date, time = slot_dt.date().isoformat(), slot_dt.strftime("%H:%M")
     owner_id = db.create_channel_booking(path, "vk", "1", date, time, name="Owner")
     assert owner_id
-    assert db.add_waitlist(path, "max", "55", "Waiter", date, time)
+    assert db.add_waitlist(path, "max", "55", "Ждун", date, time)
     assert db.waitlist_due(path, now.isoformat(timespec="seconds")) == []
 
     db.cancel_booking(path, owner_id)
@@ -87,7 +88,7 @@ def test_waitlist_due_today_slot_with_t_separator(path):
 
 
 def test_outbound_queue_roundtrip_and_retry(path):
-    mid = db.queue_channel_message(path, "telegram", "111", "Hello!")
+    mid = db.queue_channel_message(path, "telegram", "111", "Привет!")
     due = db.due_channel_messages(path, "telegram")
     assert [m["id"] for m in due] == [mid]
     db.channel_message_failed(path, mid, 0, "RuntimeError")
@@ -99,7 +100,7 @@ def test_outbound_queue_roundtrip_and_retry(path):
 
 
 def test_deliver_queued_sends_and_marks(path, monkeypatch):
-    db.queue_channel_message(path, "vk", "42", "A time has opened up")
+    db.queue_channel_message(path, "vk", "42", "Освободилось время")
 
     sent = []
 
@@ -109,12 +110,12 @@ def test_deliver_queued_sends_and_marks(path, monkeypatch):
 
     monkeypatch.setattr(channels, "send", fake_send)
     assert asyncio.run(channels.deliver_queued(path, "vk", session=object())) == 1
-    assert sent == [("vk", "42", "A time has opened up")]
+    assert sent == [("vk", "42", "Освободилось время")]
     assert db.due_channel_messages(path, "vk") == []
 
 
 def test_deliver_queued_retryable_failure_backs_off(path, monkeypatch):
-    mid = db.queue_channel_message(path, "telegram", "111", "Reminder")
+    mid = db.queue_channel_message(path, "telegram", "111", "Напоминание")
 
     async def failing_send(channel, user_id, text, buttons=None, *, telegram_bot=None, session=None):
         raise channels.ChannelError("temporary", retryable=True)
@@ -138,7 +139,7 @@ def test_reminder24_due_window_and_mark(path):
     start = config.now_local() + timedelta(hours=24)
     date, time = start.date().isoformat(), start.strftime("%H:%M")
     booking_id = db.create_channel_booking(
-        path, "telegram", "4242", date, time, name="Test",
+        path, "telegram", "4242", date, time, name="Тест",
         consent_version=config.CONSENT_VERSION,
     )
     assert booking_id
@@ -164,7 +165,7 @@ def test_ics_build_for_booking_extended_duration():
     assert "DTEND;TZID=Europe/Moscow:20261220T112000" in text  # 80 minutes for extended
     assert "TRIGGER:-PT24H" in text
     assert "\r\n" in text
-    assert ics.ics_filename({"date": "2026-12-20", "time": "10:00"}) == "Consultation_2026-12-20_1000.ics"
+    assert ics.ics_filename({"date": "2026-12-20", "time": "10:00"}) == "Консультация_2026-12-20_1000.ics"
 
 
 def test_ics_default_duration_and_escaping():

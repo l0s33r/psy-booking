@@ -135,10 +135,10 @@ def _spool_failure(db_path: str, incoming: str, failed_dir: str, name: str, exc:
     db.add_admin_event(
         db_path,
         "channel_error",
-        "⚠️ <b>MAX: update moved to failed-spool</b>\n\n"
-        f"File: {redact.redact_text(name)}\n"
-        f"Attempts: {attempts}\n"
-        f"Reason: {redact.redact_text(exc.__class__.__name__)}",
+        "⚠️ <b>MAX: обновление перемещено в failed-spool</b>\n\n"
+        f"Файл: {redact.redact_text(name)}\n"
+        f"Попыток: {attempts}\n"
+        f"Причина: {redact.redact_text(exc.__class__.__name__)}",
     )
     return True
 
@@ -149,7 +149,7 @@ async def _handle_payment_photo(
     if not db.has_channel_consent(config.DB_PATH, "max", user_id, config.CONSENT_VERSION):
         await channels.send(
             "max", user_id,
-            channel_flow.CONSENT_TEXT + "\nAfter giving consent, please send the screenshot again.",
+            channel_flow.CONSENT_TEXT + "\nПосле согласия пришлите скриншот ещё раз.",
             channel_flow.CONSENT_BUTTONS, session=session,
         )
         return
@@ -161,16 +161,16 @@ async def _handle_payment_photo(
     except Exception as exc:  # noqa: BLE001
         logger.warning("MAX payment photo download failed: %s", exc.__class__.__name__)
     if not image_bytes:
-        text = "Could not download the screenshot. Please resend your payment screenshot."
+        text = "Не удалось загрузить скриншот. Пришлите скриншот оплаты ещё раз."
     else:
         result = await asyncio.to_thread(
             payment.submit_payment_proof,
             config.DB_PATH, "max", user_id, image_bytes
         )
         if result["status"] == "duplicate":
-            text = "We already received this screenshot. Please wait for the administrator to verify payment."
+            text = "Этот скриншот уже был получен. Дождитесь подтверждения оплаты администратором."
         elif result["status"] != "ok":
-            text = "There is no booking, awaiting payment. You can send a screenshot after booking."
+            text = "Сейчас нет записи, ожидающей оплаты. Скриншот можно будет отправить после записи."
         else:
             text = await payment.forward_proof("max", result, image_bytes)
     try:
@@ -203,7 +203,7 @@ async def process_update(session: aiohttp.ClientSession, update: dict[str, Any])
                 await channels.send(
                     "max",
                     user_id,
-                    "Send your payment screenshot — or choose a time below.",
+                    "Пришлите скриншот оплаты — или выберите время кнопкой ниже.",
                     session=session,
                 )
             except channels.ChannelError as exc:
@@ -269,9 +269,9 @@ async def _run_flow(
             db.add_admin_event(
                 config.DB_PATH,
                 "channel_error",
-                "⚠️ <b>MAX: could not send a message</b>\n\n"
-                f"ID on: {user_id}\n"
-                f"Reason: {channels.plain(redact.redact_text(str(exc)))[:120]}",
+                "⚠️ <b>MAX: не удалось отправить сообщение</b>\n\n"
+                f"ID в канале: {user_id}\n"
+                f"Причина: {channels.plain(redact.redact_text(str(exc)))[:120]}",
             )
             break
 

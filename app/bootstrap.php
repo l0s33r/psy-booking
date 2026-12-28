@@ -28,8 +28,7 @@ const CONSENT_VERSION = 'consent-2026-12-18';
 function db(): PDO {
     static $pdo = null;
     if ($pdo) return $pdo;
-    $path = cfg('DB_PATH', __DIR__ . '/../tg_psy/bookings.db');
-    if (!is_file($path)) throw new RuntimeException("Schedule database missing");
+    $path = cfg('DB_PATH', __DIR__ . '/../../tg_psy/bookings.db');
     $pdo = new PDO('sqlite:' . $path, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
     $pdo->exec('PRAGMA busy_timeout=8000');

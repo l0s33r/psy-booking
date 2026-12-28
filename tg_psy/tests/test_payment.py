@@ -24,19 +24,19 @@ def test_instructions_without_details(monkeypatch):
     monkeypatch.setattr(config, "PAYMENT_DETAILS", "", raising=False)
     text = payment.payment_instructions("regular")
     assert "750 ₽" in text
-    assert "contact the administrator for payment details" in text
-    assert "screenshot" in text
+    assert "реквизиты уточнит администратор" in text
+    assert "скриншот" in text
 
 
 def test_instructions_with_details(monkeypatch):
-    monkeypatch.setattr(config, "PAYMENT_DETAILS", "Sberbank 1234", raising=False)
-    assert "Sberbank 1234" in payment.payment_instructions("diag")
+    monkeypatch.setattr(config, "PAYMENT_DETAILS", "Сбербанк 1234", raising=False)
+    assert "Сбербанк 1234" in payment.payment_instructions("diag")
     final = payment.final_instructions("diag")
-    assert "500 ₽" in final  # balance: 1000 - 500 deposit
+    assert "500 ₽" in final  # остаток: 1000 - 500 предоплата
 
 
 def test_amount_found_variants():
-    assert payment.amount_found("Payment 500,00 RUB", 500) is True
+    assert payment.amount_found("Оплата 500,00 руб", 500) is True
     assert payment.amount_found("500.00", 500) is True
     assert payment.amount_found("500 ₽", 500) is True
     assert payment.amount_found("1500", 500) is False
@@ -56,7 +56,7 @@ def _awaiting(path, channel="vk", user="42", fmt="regular"):
         user,
         "2030-03-12",
         "10:00",
-        name="Test",
+        name="Тест",
         format=fmt,
         payment_state="awaiting_prepay",
         payment_prepay_amount=payment.prepay_amount(fmt),
@@ -121,7 +121,7 @@ def test_ocr_extract_reads_amount_from_generated_receipt():
     pytest.importorskip("cv2")
     image = Image.new("RGB", (900, 400), "white")
     draw = ImageDraw.Draw(image)
-    draw.text((30, 30), "Bank transfer 750.00 RUB", fill="black")
+    draw.text((30, 30), "SBП Perevod 750.00 RUB", fill="black")
     draw.text((30, 90), "16.12.2026 12:00", fill="black")
     buffer = io.BytesIO()
     image.save(buffer, "PNG")

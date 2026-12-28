@@ -76,7 +76,7 @@ def test_find_image_url_in_nested_update():
     assert max_bot._find_image_url(update) == "https://cdn.example/x.png"
     assert max_bot._find_image_url({"photo_url": "https://cdn.example/y.jpg"}) == \
         "https://cdn.example/y.jpg"
-    assert max_bot._find_image_url({"body": {"text": "hello"}}) is None
+    assert max_bot._find_image_url({"body": {"text": "привет"}}) is None
     assert max_bot._find_image_url({"url": "https://example.com/page"}) is None
 
 

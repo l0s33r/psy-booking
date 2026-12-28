@@ -171,7 +171,7 @@ def purge_telegram_pii(
             for booking_id in purge_ids:
                 connection.execute(
                     "UPDATE admin_events SET text = ? WHERE booking_id = ?",
-                    (f"Booking #{booking_id} · data erased", booking_id),
+                    (f"Запись №{booking_id} · данные удалены", booking_id),
                 )
             for tg_id in delete_user_ids:
                 connection.execute("DELETE FROM users WHERE tg_id = ?", (tg_id,))
@@ -304,9 +304,9 @@ async def cleanup_due_messages(
                 await bot.edit_message_text(
                     chat_id=chat_id,
                     message_id=message_id,
-                    text=f"Booking #{booking_id} · data erased",
+                    text=f"Запись №{booking_id} · данные удалены",
                 )
-            except Exception:  # noqa: BLE001
+            except Exception as edit_error:  # noqa: BLE001
                 kind = type(delete_error).__name__
                 if kind == "TelegramBadRequest":
                     kind = "delete_not_allowed"

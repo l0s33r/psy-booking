@@ -30,13 +30,13 @@ def _raw(path: str, query: str, params: tuple = ()):
         con.close()
 
 
-def _web_booking(path: str, date: str = DATE, name: str = "Anna") -> int:
+def _web_booking(path: str, date: str = DATE, name: str = "Анна") -> int:
     db.add_availability(path, date, "10:00", "12:00")
     r = __import__("bot.web", fromlist=["book_from_web"]).book_from_web(
         path,
         date,
         "10:00",
-        {"name": name, "surname": "Smith", "phone": "+7 900 111-22-33", "social": "@anna"},
+        {"name": name, "surname": "Иванова", "phone": "+7 900 111-22-33", "social": "@anna"},
         f"idem-{date}-{name}".ljust(20, "x"),
         "v1",
         now=datetime(2030, 3, 10, 9, 0),
@@ -46,7 +46,7 @@ def _web_booking(path: str, date: str = DATE, name: str = "Anna") -> int:
 
 # ------------------------------------------------------------------ consent
 def test_consent_is_stored_and_versioned(path):
-    db.upsert_user(path, 7, "Anna")
+    db.upsert_user(path, 7, "Анна")
     assert db.has_consent(path, 7, "consent-2026-10-26") is False
 
     db.set_user_consent(path, 7, "consent-2026-10-26", "2030-01-01T10:00:00")
@@ -60,9 +60,9 @@ def test_consent_is_stored_and_versioned(path):
 
 def test_upsert_user_does_not_erase_consent(path):
     db.set_user_consent(path, 7, "consent-2026-10-26", "2030-01-01T10:00:00")
-    db.upsert_user(path, 7, "New name")
+    db.upsert_user(path, 7, "Новое имя")
     user = db.get_user(path, 7)
-    assert user["name"] == "New name"
+    assert user["name"] == "Новое имя"
     assert user["consent_version"] == "consent-2026-10-26"
 
 
@@ -224,11 +224,11 @@ def test_booking_is_blocked_until_consent_is_given(path, monkeypatch):
             self.answered += 1
 
     monkeypatch.setattr(client_handlers, "DB_PATH", path)
-    db.upsert_user(path, 501, "Without consent")
+    db.upsert_user(path, 501, "Без согласия")
 
     message = FakeMessage(501)
     assert asyncio.run(client_handlers._require_consent_message(message)) is False
-    assert len(message.answers) == 1 and "Consent" in message.answers[0]
+    assert len(message.answers) == 1 and "Согласие" in message.answers[0]
 
     callback = FakeCallback(501)
     assert asyncio.run(client_handlers._require_consent_callback(callback)) is False
@@ -250,52 +250,52 @@ def test_erase_raises_on_database_error(tmp_path):
 
 def test_delete_channel_user_data_removes_waitlist_and_neutralises_events(path):
     active_id = db.create_channel_booking(
-        path, "max", "55", DATE, "10:00", name="Private Name",
+        path, "max", "55", DATE, "10:00", name="Секретное Имя",
         consent_version="v1", payment_state="paid",
     )
     old_id = db.create_channel_booking(
-        path, "max", "55", DATE, "11:00", name="Private Name",
+        path, "max", "55", DATE, "11:00", name="Секретное Имя",
         consent_version="v1",
     )
     assert active_id and old_id
     db.cancel_booking(path, int(old_id))
-    db.add_waitlist(path, "max", "55", "Private Name", DATE, "12:00")
-    db.add_admin_event(path, "new_booking", "Client Private Name", booking_id=int(active_id))
-    db.add_admin_event(path, "new_booking", "Client Private Name", booking_id=int(old_id))
+    db.add_waitlist(path, "max", "55", "Секретное Имя", DATE, "12:00")
+    db.add_admin_event(path, "new_booking", "Клиент Секретное Имя", booking_id=int(active_id))
+    db.add_admin_event(path, "new_booking", "Клиент Секретное Имя", booking_id=int(old_id))
 
     cancelled = db.delete_channel_user_data(path, "max", "55", now=NOW)
 
     assert cancelled == [int(active_id)]
     assert _raw(path, "SELECT COUNT(*) FROM waitlist WHERE channel='max' AND user_id='55'")[0][0] == 0
     texts = [row[0] for row in _raw(path, "SELECT text FROM admin_events ORDER BY id")]
-    assert texts and all("data erased" in text for text in texts)
-    assert all("Private" not in text for text in texts)
+    assert texts and all("данные удалены" in text for text in texts)
+    assert all("Секретное" not in text for text in texts)
     assert db.get_channel_user(path, "max", "55") is None
 
 
 def test_delete_telegram_user_neutralises_admin_events(path):
-    db.upsert_user(path, 42, "Private Name")
+    db.upsert_user(path, 42, "Секретное Имя")
     booking_id = db.create_booking(path, 42, DATE, "10:00")
     assert booking_id
-    db.add_admin_event(path, "new_booking", "Client Private Name", booking_id=int(booking_id))
+    db.add_admin_event(path, "new_booking", "Клиент Секретное Имя", booking_id=int(booking_id))
 
     db.delete_telegram_user(path, 42, now=NOW)
 
     texts = [row[0] for row in _raw(path, "SELECT text FROM admin_events ORDER BY id")]
-    assert texts == [f"Booking #{booking_id} · data erased"]
+    assert texts == [f"Запись №{booking_id} · данные удалены"]
 
 
 def test_purge_neutralises_admin_events(path):
-    db.upsert_user(path, 1, "Private Name")
+    db.upsert_user(path, 1, "Секретное Имя")
     booking_id = db.create_booking(path, 1, "2029-01-01", "10:00")
     assert booking_id
-    db.add_admin_event(path, "new_booking", "Client Private Name", booking_id=int(booking_id))
+    db.add_admin_event(path, "new_booking", "Клиент Секретное Имя", booking_id=int(booking_id))
 
     result = privacy.purge_telegram_pii(path, 30, now=NOW)
 
     assert result["bookings"] == 1
     texts = [row[0] for row in _raw(path, "SELECT text FROM admin_events ORDER BY id")]
-    assert texts == [f"Booking #{booking_id} · data erased"]
+    assert texts == [f"Запись №{booking_id} · данные удалены"]
 
 
 def test_delete_telegram_user_cancels_active_and_keeps_slot_history(path):
@@ -359,7 +359,7 @@ def test_notification_falls_back_to_neutral_text(path):
     bot = FakeBot(delete=False)
     stats = asyncio.run(privacy.cleanup_due_messages(bot, path, 30, now=NOW))
     assert stats == {"deleted": 0, "replaced": 1, "failed": 0}
-    assert bot.edited[0][2] == "Booking #1 · data erased"
+    assert bot.edited[0][2] == "Запись №1 · данные удалены"
     assert db.notification_stats(path)["pending"] == 0
 
 
@@ -423,7 +423,7 @@ def test_two_step_cancel_keyboards_payloads():
     assert "cancel_yes|5" in _callback_data(keyboards.cancel_confirm_keyboard(5))
 
     schedule = keyboards.schedule_keyboard(
-        DATE, [{"id": 7, "time": "10:00", "name": "Test"}]
+        DATE, [{"id": 7, "time": "10:00", "name": "Тест"}]
     )
     assert "admin_cancel|7" in _callback_data(schedule)
     assert "admin_cancel_yes|7" in _callback_data(

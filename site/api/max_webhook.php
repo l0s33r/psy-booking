@@ -8,6 +8,8 @@ declare(strict_types=1);
 //
 // Configure in app/.env (same values as in tg_psy/.env):
 //   MAX_WEBHOOK_SECRET=<5-256 chars, [A-Za-z0-9_-]>
+//   MAX_WEBHOOK_URL=https://juliaturbasova.ru/api/max_webhook.php
+//   MAX_BOT_TOKEN=...
 require __DIR__ . '/_boot.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

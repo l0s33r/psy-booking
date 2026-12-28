@@ -1,6 +1,6 @@
 """Semi-automated prepayment: 50% upfront, screenshot proof, admin approval.
 
-The "My Tax" (NLK) API is not available, so receipts are issued manually
+The "Мой налог" (NLK) API is not available, so receipts are issued manually
 by the administrator after full payment: the bot sends a ready-made package
 (text) and the admin marks the receipt as issued in the bot.
 
@@ -32,16 +32,16 @@ def prepay_amount(fmt: str | None) -> int:
 
 def _details_text() -> str:
     details = (config.PAYMENT_DETAILS or "").strip()
-    return details if details else "contact the administrator for payment details"
+    return details if details else "реквизиты уточнит администратор"
 
 
 def payment_instructions(fmt: str | None) -> str:
     """Text with the prepayment amount and where to send the screenshot."""
     return (
-        f"💳 Deposit 50%: {prepay_amount(fmt)} ₽\n"
-        "We will hold your time for 15 minutes. Send the screenshot before the deadline. Your slot stays reserved during review.\n"
-        f"Payment details: {_details_text()}\n"
-        "Send your payment screenshot here, we will check it and confirm your booking."
+        f"💳 Предоплата 50%: {prepay_amount(fmt)} ₽\n"
+        "Время в резерве 15 минут. Пришлите скриншот до истечения срока. Во время проверки бронь сохранится.\n"
+        f"Реквизиты: {_details_text()}\n"
+        "Пришлите скриншот оплаты сюда, мы проверим и подтвердим запись."
     )
 
 
@@ -50,10 +50,10 @@ def final_instructions(fmt: str | None) -> str:
     total = FORMAT_PRICES.get(fmt or "", FORMAT_PRICES["regular"])
     prepay = total // 2
     return (
-        f"💳 Deposit confirmed. Balance due: {total - prepay} ₽ "
-        f"(total {total} ₽, deposit {prepay} ₽).\n"
-        f"Payment details: {_details_text()}\n"
-        "Send a screenshot of your balance payment here."
+        f"💳 Предоплата подтверждена. Остаток к оплате: {total - prepay} ₽ "
+        f"(полная стоимость {total} ₽, предоплата {prepay} ₽).\n"
+        f"Реквизиты: {_details_text()}\n"
+        "Пришлите скриншот оплаты остатка сюда."
     )
 
 
@@ -140,8 +140,8 @@ def amount_found(text: str | None, expected: int) -> bool | None:
         f"{expected},00",
         f"{expected}.00",
         f"{expected} ₽",
-        f"{expected} RUB",
-        f"{expected} RUB.",
+        f"{expected} руб",
+        f"{expected} руб.",
     }
     # Word-ish boundaries so "1500" does not match inside "11500".
     for variant in variants:
@@ -221,16 +221,16 @@ async def forward_proof(channel, result, image_bytes):
                 try:
                     await bot.send_photo(
                         admin, BufferedInputFile(image_bytes, filename="payment.jpg"),
-                        caption=f"{channel.upper()} · Booking #{booking_id} · {result['amount']} ₽ · "
-                                + ("Deposit" if stage == "prepay" else "Balance"),
+                        caption=f"{channel.upper()} · Запись №{booking_id} · {result['amount']} ₽ · "
+                                + ("Предоплата" if stage == "prepay" else "Остаток"),
                         reply_markup=payment_review_keyboard(booking_id, stage),
                     )
                     delivered = True
                 except Exception:
                     continue
             if delivered:
-                return "Screenshot sent to the administrator. Please wait for review."
+                return "Скриншот передан администратору. Дождитесь проверки."
     booking = db.payment_booking(config.DB_PATH, booking_id)
     if booking and booking["payment_state"] == stage + "_submitted":
         db.mark_payment_rejected(config.DB_PATH, booking["id"], stage)
-    return "Could not deliver the screenshot. Try again or contact the administrator."
+    return "Не удалось доставить скриншот. Попробуйте ещё раз или напишите администратору."
