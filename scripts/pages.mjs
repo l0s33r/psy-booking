@@ -60,11 +60,11 @@ for (const lang of ['ru','en']) {
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${cover}">
 <meta property="og:locale:alternate" content="${pick('en_US','ru_RU')}">
-<meta name="theme-color" content="#fcf8ee">
+<meta name="theme-color" content="#fbfaf7">
 <link rel="icon" href="/images/daisy.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 <link rel="preload" as="font" href="/fonts/manrope-${pick('cyrillic','latin')}.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/style.css?v=portrait2">
+<link rel="stylesheet" href="/css/style.css?v=sage1">
 ${slug?'':'<link rel="preload" as="image" href="/images/name-'+lang+'.svg">'}
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':[person,...graph]}).replaceAll('<','\\u003c')}</script>
 ${slug?'':['i18n','app','booking','quiz'].map(file=>`<script defer src="/js/${file}.js?v=portrait2"></script>`).join('\n')}

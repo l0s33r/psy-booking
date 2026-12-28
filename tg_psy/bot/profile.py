@@ -9,22 +9,23 @@ from bot import config, db
 
 logger = logging.getLogger(__name__)
 USERNAME = "juliaturbasovabot"
-REVISION = "portrait-1"
+REVISION = "daisy-2"
 RU = (
     "Юлия Турбасова · Психолог онлайн",
-    "Индивидуальные консультации для взрослых. Выберите удобное время для онлайн-встречи со мной.",
-    "Здравствуйте, я Юлия 🌼\n\nМожно прийти без готового запроса. Здесь вы сможете выбрать время "
-    "консультации, узнать стоимость и задать мне вопрос.\n\n"
-    "Для записи нужна предоплата 50%. После подтверждения я пришлю файл для календаря, "
-    "а перед встречей — ссылку на Телемост. Время московское.",
+    "Запись на онлайн-консультацию к психологу Юлии Турбасовой. Расписание, стоимость и напоминания.",
+    "Здесь можно записаться на психологическую консультацию к Юлии Турбасовой.\n\n"
+    "Юлия помогает справляться с тревогой, выгоранием и трудностями в отношениях. "
+    "Консультации проходят онлайн в Яндекс Телемосте.\n\n"
+    "Выберите формат и время по Москве. Для подтверждения записи нужна предоплата 50%. "
+    "Бот пришлёт файл для календаря и ссылку на консультацию.",
 )
 EN = (
     "Julia Turbasova · Online psychologist",
-    "Individual online sessions for adults. Find a time that works for you.",
-    "Hello, I’m Julia 🌼\n\nYou can start with whatever is on your mind. "
-    "Choose a time and check the fee before booking. A 50% deposit secures your session. "
-    "You’ll get a calendar invitation and a Telemost link before we meet. "
-    "The booking chat is in Russian. All times are Moscow time.",
+    "Book an online consultation with psychologist Julia Turbasova. Check availability, fees and appointment reminders.",
+    "Book an online consultation with psychologist Julia Turbasova.\n\n"
+    "Julia works with anxiety, burnout and relationship difficulties. Sessions take place on Yandex Telemost.\n\n"
+    "Choose a session type and a time. A 50% deposit is required to confirm your booking. "
+    "The bot will send a calendar file and a video link. The booking chat is in Russian. Times are shown in Moscow time.",
 )
 MENU = [
     ("book", "Выбрать время"),

@@ -37,6 +37,8 @@ VK receives events through Long Poll. For MAX, the [PHP handler](site/api/max_we
 
 ### From reservation to consultation
 
+[View session options and booking steps](docs/screenshots/pricing-desktop.jpg)
+
 A client can hold one upcoming appointment per messenger account. The bot allows three reservations or moves in a rolling hour, including cancelled attempts. It checks the full 60 or 80 minutes against the schedule in a single SQLite write transaction.
 
 | Session | Duration | Full price | Deposit |
@@ -49,7 +51,7 @@ The client has 15 minutes to transfer 50% and send a screenshot. The slot stays 
 
 In Telegram, use `/book` to choose a time and `/bookings` to check the status, retrieve the private calendar file, reschedule or cancel. The [scheduler](tg_psy/bot/scheduler.py) queues a reminder about a day ahead and creates a Telemost meeting 15 minutes before the appointment. An ambiguous API timeout goes to the psychologist for review to avoid duplicate meetings. After the consultation, the client transfers the balance and sends a second screenshot.
 
-See the [server configuration](docs/DEPLOY.md#bot) for transfer instructions, Telemost access and the one-time Telegram [profile photo](tg_psy/bot/avatar.jpg) and menu update.
+See the [server configuration](docs/DEPLOY.md#bot) for transfer instructions, Telemost access and the one-time Telegram [daisy avatar](tg_psy/bot/avatar.jpg) and menu update.
 
 ## Mobile interface
 

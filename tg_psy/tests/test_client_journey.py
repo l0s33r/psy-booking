@@ -158,6 +158,7 @@ def test_untrusted_link(url):
 
 
 def test_profile_is_scoped_and_idempotent(path):
+    db.set_meta(path, "profile:77:portrait-1", "done")
     bot = AsyncMock(id=77)
     bot.get_me.return_value.username = "different_bot"
     asyncio.run(profile.publish(bot))
@@ -172,3 +173,8 @@ def test_profile_is_scoped_and_idempotent(path):
     bot.set_my_profile_photo.assert_awaited_once()
     assert bot.set_my_profile_photo.await_args.kwargs["photo"].photo.path.read_bytes().startswith(b"\xff\xd8")
     assert {call.kwargs["language_code"] for call in bot.set_my_name.await_args_list} == {"", "en", "ru"}
+
+    for name, short, description in (profile.RU, profile.EN):
+        assert len(name) <= 64 and len(short) <= 120 and len(description) <= 512
+    assert "психолог" in profile.RU[1] and "психолог" in profile.RU[2]
+    assert "psychologist" in profile.EN[1] and "psychologist" in profile.EN[2]
