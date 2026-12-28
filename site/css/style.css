@@ -194,7 +194,7 @@ summary::-webkit-details-marker{display:none}
 summary:after{content:"+";flex:none;display:grid;place-items:center;border-radius:100%;background:var(--sage);width:40px;height:40px;transition:rotate .4s var(--ease)}
 details[open] summary:after{rotate:45deg}
 details p{padding:0 2rem 1.6rem 0}
-#share .two{grid-template-columns:1.18fr 1fr}
+#share .two{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
 .gifts{gap:.5rem;margin:1.45rem 0}
 .gifts button{padding:.65rem 1.1rem;font-weight:700}
 .postcard{background:white;rotate:1deg;box-shadow:0 12px 28px #1d302812;padding:7px;text-align:center;width:100%}

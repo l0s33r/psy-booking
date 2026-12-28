@@ -60,8 +60,8 @@ def run(directory):
                 raise RuntimeError("Health check timed out")
             if "--check" in sys.argv:
                 for script in ("php_smoke.py", "browser_smoke.py", "public_site.py"):
-                    subprocess.run([sys.executable, ROOT / "tests" / script], check=True, env=env)
-                subprocess.run([sys.executable, ROOT / "tests/handoff.py", BUILD], check=True, env=env)
+                    subprocess.run([sys.executable, ROOT / "tests/run_check.py", ROOT / "tests" / script], check=True, env=env)
+                subprocess.run([sys.executable, ROOT / "tests/run_check.py", ROOT / "tests/handoff.py", BUILD], check=True, env=env)
             else:
                 server.wait()
         finally:
