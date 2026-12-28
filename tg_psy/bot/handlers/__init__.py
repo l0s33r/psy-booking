@@ -37,7 +37,7 @@ async def safe_send(
                 kind,
             )
     except Exception as exc:  # noqa: BLE001 - notification must never fail the flow
-        logger.warning("Failed to send message to %s: %s", chat_id, exc)
+        logger.warning("Telegram notification failed (%s)", type(exc).__name__)
 
 
 def db_path() -> str:

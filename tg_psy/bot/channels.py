@@ -114,10 +114,13 @@ async def deliver_queued(
     session: aiohttp.ClientSession | None = None,
 ) -> int:
     """Send due outbound_messages for one channel; return how many went out."""
+    import html
+
     sent = 0
     for message in db.due_channel_messages(path, channel):
         try:
-            await send(channel, str(message["user_id"]), message["text"],
+            text = html.escape(message["text"]) if channel == "telegram" else message["text"]
+            await send(channel, str(message["user_id"]), text,
                        telegram_bot=telegram_bot, session=session)
         except ChannelError as exc:
             if exc.retryable:

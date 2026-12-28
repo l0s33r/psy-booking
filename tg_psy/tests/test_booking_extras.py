@@ -140,15 +140,15 @@ def test_reminder24_due_window_and_mark(path):
     date, time = start.date().isoformat(), start.strftime("%H:%M")
     booking_id = db.create_channel_booking(
         path, "telegram", "4242", date, time, name="Тест",
-        consent_version=config.CONSENT_VERSION,
+        consent_version=config.CONSENT_VERSION, payment_state="awaiting_final",
     )
     assert booking_id
     now = config.now_local()
     fmt = lambda dt: dt.isoformat(timespec="seconds")  # noqa: E731
     due = db.due_reminders(path, fmt(now + timedelta(hours=23)), fmt(now + timedelta(hours=25)))
     assert [b["id"] for b in due] == [booking_id]
-    assert db.mark_reminder24_sent(path, booking_id) is True
-    assert db.mark_reminder24_sent(path, booking_id) is False
+    assert db.queue_booking_notice(path, booking_id, "Test") is True
+    assert db.queue_booking_notice(path, booking_id, "Test") is False
     assert db.due_reminders(path, fmt(now + timedelta(hours=23)), fmt(now + timedelta(hours=25))) == []
 
 

@@ -291,18 +291,18 @@ def test_reserve_sets_payment_state_and_instructions(path, monkeypatch):
 def test_meeting_link_button_and_reply(path):
     booking_id = db.create_channel_booking(
         path, "vk", "42", DATE, "10:00", name="Тест",
-        consent_version=config.CONSENT_VERSION,
+        consent_version=config.CONSENT_VERSION, payment_state="paid",
     )
     db.set_channel_consent(path, "vk", "42", config.CONSENT_VERSION)
     db.save_meeting(
-        path, int(booking_id), "m-link", "https://telemost.example/fake-uuid-1"
+        path, int(booking_id), "m-link", "https://telemost.yandex.ru/j/fake-uuid-1"
     )
 
     mine = channel_flow.handle(path, "vk", "42", "Тест", "my")[0]
     assert f"link|{booking_id}" in _buttons(mine)
 
     reply = channel_flow.handle(path, "vk", "42", "Тест", f"link|{booking_id}")[0]
-    assert "https://telemost.example/fake-uuid-1" in reply[0]
+    assert "https://telemost.yandex.ru/j/fake-uuid-1" in reply[0]
 
     other = channel_flow.handle(path, "vk", "99", "Чужой", f"link|{booking_id}")[0]
     assert "недоступна" in other[0]

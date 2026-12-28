@@ -14,13 +14,13 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = Path(sys.argv[1]).resolve()
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(BUILD / "tg_psy"))
-os.environ.update(PYTHON_DOTENV_DISABLED="1", SITE_TZ="Europe/Moscow", MIN_LEAD_MINUTES="0")
+os.environ.update(PYTHON_DOTENV_DISABLED="1", SITE_TZ="Europe/Moscow", MIN_LEAD_MINUTES="30")
 from bot import config, db
 
 
 def seed(path):
     db.init_db(path)
-    for key, value in {"slot_minutes": 60, "days_ahead": 14, "min_lead_minutes": 0}.items():
+    for key, value in {"slot_minutes": 60, "days_ahead": 14, "min_lead_minutes": config.MIN_LEAD_MINUTES}.items():
         db.set_meta(path, key, value)
     for offset in (1, 2, 4, 5, 6, 8):
         day = (config.now_local().date() + timedelta(days=offset)).isoformat()

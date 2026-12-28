@@ -83,9 +83,16 @@ h3{font-size:clamp(1.35rem,2vw,1.8rem);line-height:1.18;letter-spacing:-.05em}
 .next-slot{display:inline-flex;align-items:center;gap:.65em;position:absolute;top:100%;font-size:.86rem;font-weight:650;line-height:1.4;color:var(--pine);text-decoration:none;animation:enter .6s var(--ease)}
 .next-slot::before{content:"";flex:none;background:#528554;box-shadow:0 0 0 5px #75a25620;border-radius:50%;width:8px;height:8px;margin-left:5px}
 .next-slot:hover{text-decoration:underline}
-.garden{position:relative;width:103%;margin-left:1%;rotate:var(--tilt,0deg);transform-origin:55% 95%}
-.garden img{width:100%;mask-image:linear-gradient(to right,transparent,#000 2%,#000 98%,transparent),linear-gradient(transparent,#000 2%,#000 98%,transparent);mask-composite:intersect}
-.rays{position:absolute;top:7%;left:1%;width:10%;fill:none;stroke:#326146;stroke-linecap:round;stroke-width:6;stroke-dasharray:32;animation:draw .65s .55s both}
+.garden{position:relative;width:100%;aspect-ratio:1;margin-left:3%;rotate:var(--tilt,0deg);transform-origin:55% 95%}
+.garden:before,.sunrise{position:absolute;inset:2% 6% 4% 5%;border-radius:53% 47% 42% 58%/56% 54% 46% 44%}
+.garden:before{content:"";background:var(--sage);rotate:6deg;translate:2.5% 2.5%}
+.sunrise{overflow:hidden;isolation:isolate;background:linear-gradient(150deg,#fbdbe0,#fff5de 68%,#f8dc99)}
+.sunrise img{width:110%;max-width:none;margin:-1% 0 0 -5%;mix-blend-mode:multiply}
+.sprig,.bloom,.bud{position:absolute}
+.sprig{width:37%;bottom:-1%;right:0}
+.bloom{width:21%;bottom:20%;right:1%;rotate:14deg}
+.bud{width:14%;left:4%;bottom:17%;rotate:-18deg}
+.rays{position:absolute;top:7%;left:8%;width:10%;fill:none;stroke:#326146;stroke-linecap:round;stroke-width:6;stroke-dasharray:32;animation:draw .65s .55s both}
 
 /* Scalloped seams alternate with coloured stationery. */
 .topics,#share,.booking{position:relative;background:var(--blush)}
@@ -111,6 +118,9 @@ h3{font-size:clamp(1.35rem,2vw,1.8rem);line-height:1.18;letter-spacing:-.05em}
 .portrait img:first-child{border-radius:inherit;mix-blend-mode:multiply}
 .portrait .flower{position:absolute;width:26%;right:-3%;bottom:6%;rotate:16deg}
 #education{margin:1.75rem 0 .7rem}
+.degree{background:var(--sage);padding:1.05rem 1.3rem;border-radius:1.4rem;margin-bottom:1.4rem}
+#about h4{font-size:1rem;color:var(--pine);margin:0 0 .42rem}
+.degree p{font-size:.96em}
 .education{list-style:none;padding:0;font-size:.96em}
 .education li{border-top:1px solid var(--line);padding:.72rem 0 .72rem 1.45rem;position:relative}
 .education li:before{content:"✳";color:var(--leaf);position:absolute;left:0}
@@ -232,7 +242,7 @@ details p{padding:0 2rem 1.6rem 0}
 .hero .eyebrow,.lead,.hero .cta-row{animation:enter .74s var(--ease) both}
 .lead{animation-delay:.1s}
 .hero .cta-row{animation-delay:.17s}
-.garden img,.display{animation:print .9s var(--ease) both}
+.sunrise,.display{animation:print .9s var(--ease) both}
 .heart{animation:flutter 4s ease-in-out 2}
 .reveal{opacity:0;transform:translateY(34px) scale(.976);transition:opacity .68s var(--ease),transform .72s var(--ease);transition-delay:var(--reveal-delay)}
 .reveal.inview,.reveal:focus-within{opacity:1;transform:none}

@@ -34,7 +34,10 @@ def prepay_amount(fmt: str | None) -> int:
 
 def _details_text() -> str:
     details = (config.PAYMENT_DETAILS or "").strip()
-    return details if details else "реквизиты уточнит администратор"
+    if not details:
+        return "напишите Юлии в Telegram @psycho_julia для получения реквизитов"
+    recipient = config.PAYMENT_RECIPIENT_NAME.strip()
+    return f"{details}\nПолучатель: {recipient}" if recipient else details
 
 
 def payment_instructions(fmt: str | None) -> str:
@@ -226,6 +229,7 @@ def submit_payment_proof(
         "status": "ok",
         "booking_id": int(booking["id"]),
         "stage": stage,
+        "revision": booking["proof_revision"] + 1,
         "amount": int(amount),
         "ocr_found": found,
         "ocr_text_len": len(text or ""),
@@ -248,7 +252,7 @@ async def forward_proof(channel, result, image_bytes):
                         admin, BufferedInputFile(image_bytes, filename="payment.jpg"),
                         caption=f"{channel.upper()} · Запись №{booking_id} · {result['amount']} ₽ · "
                                 + ("Предоплата" if stage == "prepay" else "Остаток"),
-                        reply_markup=payment_review_keyboard(booking_id, stage),
+                        reply_markup=payment_review_keyboard(booking_id, stage, result["revision"]),
                     )
                     delivered = True
                     if getattr(sent, "message_id", None):
@@ -261,5 +265,5 @@ async def forward_proof(channel, result, image_bytes):
                 return "Скриншот передан администратору. Дождитесь проверки."
     booking = db.payment_booking(config.DB_PATH, booking_id)
     if booking and booking["payment_state"] == stage + "_submitted":
-        db.mark_payment_rejected(config.DB_PATH, booking["id"], stage)
+        db.mark_payment_rejected(config.DB_PATH, booking["id"], stage, result["revision"])
     return "Не удалось доставить скриншот. Попробуйте ещё раз или напишите администратору."

@@ -89,7 +89,7 @@ def test_payment_review_delivery(schedule, monkeypatch, delivered):
 
     monkeypatch.setattr(aiogram, "Bot", lambda token: FakeBot())
     asyncio.run(payment.forward_proof("vk", result, b"photo"))
-    assert calls == [(123, b"photo", f"pay_ok|{booking}|prepay")]
+    assert calls == [(123, b"photo", f"pay_ok|{booking}|prepay|1")]
     row = db.get_booking_full(path, booking)
     assert row["payment_state"] == ("prepay_submitted" if delivered else "awaiting_prepay")
     assert bool(row["proof_hash"]) == delivered

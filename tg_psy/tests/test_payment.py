@@ -24,7 +24,7 @@ def test_instructions_without_details(monkeypatch):
     monkeypatch.setattr(config, "PAYMENT_DETAILS", "", raising=False)
     text = payment.payment_instructions("regular")
     assert "750 ₽" in text
-    assert "реквизиты уточнит администратор" in text
+    assert "@psycho_julia" in text
     assert "скриншот" in text
 
 
@@ -91,6 +91,8 @@ def test_submit_prepay_then_final_flow(path):
     db.mark_payment_verified(path, booking_id, "final")
     assert db.get_booking_full(path, booking_id)["payment_state"] == "paid"
 
+    assert db.mark_receipt_issued(path, booking_id)
+    assert not db.mark_receipt_issued(path, booking_id)
     third = payment.submit_payment_proof(path, "vk", "42", b"screenshot-3")
     assert third["status"] == "no_booking"
 
@@ -107,8 +109,8 @@ def test_rejected_returns_to_awaiting_and_receipt_mark(path):
     db.mark_payment_rejected(path, booking_id, "prepay")
     assert db.get_booking_full(path, booking_id)["payment_state"] == "awaiting_prepay"
 
-    db.mark_receipt_issued(path, booking_id)
-    assert db.get_booking_full(path, booking_id)["receipt_issued_at"]
+    assert not db.mark_receipt_issued(path, booking_id)
+    assert not db.get_booking_full(path, booking_id)["receipt_issued_at"]
 
 
 def test_ocr_extract_reads_amount_from_generated_receipt():

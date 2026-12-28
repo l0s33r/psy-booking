@@ -163,7 +163,7 @@ def purge_telegram_pii(
                         meeting_url = NULL,
                         meeting_error = NULL,
                         link_error = NULL,
-                        proof_hash = NULL, proof_file_id = NULL, pii_purged_at = ?
+                        deposit_hash = NULL, proof_hash = NULL, proof_file_id = NULL, pii_purged_at = ?
                     WHERE id = ? AND pii_purged_at IS NULL
                     """,
                     (stamp, booking_id),
@@ -174,9 +174,11 @@ def purge_telegram_pii(
                     (f"Запись №{booking_id} · данные удалены", booking_id),
                 )
             for tg_id in delete_user_ids:
+                db._erase_outbound(connection, "telegram", tg_id)
                 db._clear_pending(connection, "telegram", str(tg_id))
                 connection.execute("DELETE FROM users WHERE tg_id = ?", (tg_id,))
             for channel, user_id in delete_channel_users:
+                db._erase_outbound(connection, channel, user_id)
                 db._clear_pending(connection, channel, user_id)
                 connection.execute(
                     "DELETE FROM channel_users WHERE channel = ? AND user_id = ?",

@@ -23,7 +23,7 @@ function cfg(string $k, string $default = ''): string {
     return app_env()[$k] ?? $default;
 }
 date_default_timezone_set(cfg('SITE_TZ', 'Europe/Moscow'));
-const CONSENT_VERSION = 'consent-2026-12-18';
+const CONSENT_VERSION = 'consent-2026-12-28';
 
 function db(): PDO {
     static $pdo = null;

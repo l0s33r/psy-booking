@@ -456,7 +456,7 @@ def test_meeting_link_and_payment_review_keyboards():
 
     with_link = keyboards.client_bookings_keyboard(
         [{"id": 5, "date": DATE, "time": "10:00", "status": "active",
-          "meeting_url": "https://telemost.example/fake-uuid-2"}]
+          "payment_state": "paid", "meeting_url": "https://telemost.yandex.ru/j/fake-uuid-2"}]
     )
     assert "link|5" in _callback_data(with_link)
 
@@ -465,7 +465,7 @@ def test_meeting_link_and_payment_review_keyboards():
     )
     assert "link|6" not in _callback_data(without_link)
 
-    review = keyboards.payment_review_keyboard(5, "prepay")
-    assert "pay_ok|5|prepay" in _callback_data(review)
-    assert "pay_no|5|prepay" in _callback_data(review)
+    review = keyboards.payment_review_keyboard(5, "prepay", 1)
+    assert "pay_ok|5|prepay|1" in _callback_data(review)
+    assert "pay_no|5|prepay|1" in _callback_data(review)
     assert "receipt_done|5" in _callback_data(keyboards.receipt_done_keyboard(5))

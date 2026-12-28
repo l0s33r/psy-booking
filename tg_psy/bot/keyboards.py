@@ -52,9 +52,9 @@ def format_keyboard(date: str, time: str, *, extended=True) -> InlineKeyboardMar
             continue
         price = FORMAT_PRICES.get(code, FORMAT_PRICES["regular"])
         prepay = price // 2
-        short_label = label.replace("сессия", "").replace("консультация", "").strip()
+        short_label = {"diag": "Первая", "regular": "Регулярная", "extended": "Расширенная"}[code]
         builder.button(
-            text=f"{short_label} — {price}₽ (предопл. {prepay}₽)",
+            text=f"{short_label} · {price} ₽ · сейчас {prepay} ₽",
             callback_data=f"fmt|{date}|{time}|{code}",
         )
     builder.button(text="⬅️ Назад", callback_data=f"back|times|{date}")
@@ -70,10 +70,10 @@ def cancel_confirm_keyboard(booking_id: int) -> InlineKeyboardMarkup:
     return builder.as_markup()
 
 
-def payment_review_keyboard(booking_id: int, stage: str) -> InlineKeyboardMarkup:
+def payment_review_keyboard(booking_id: int, stage: str, revision: int) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
-    builder.button(text="✅ Подтвердить оплату", callback_data=f"pay_ok|{booking_id}|{stage}")
-    builder.button(text="❌ Отклонить скриншот", callback_data=f"pay_no|{booking_id}|{stage}")
+    builder.button(text="✅ Перевод получен", callback_data=f"pay_ok|{booking_id}|{stage}|{revision}")
+    builder.button(text="❌ Отклонить скриншот", callback_data=f"pay_no|{booking_id}|{stage}|{revision}")
     builder.adjust(1)
     return builder.as_markup()
 
@@ -102,7 +102,7 @@ def confirm_keyboard(date: str, time: str, fmt: str | None = None) -> InlineKeyb
         price = FORMAT_PRICES.get(fmt, FORMAT_PRICES["regular"])
         prepay = price // 2
         builder.button(
-            text=f"✅ Подтвердить (предоплата {prepay} ₽ из {price} ₽)",
+            text=f"Бронь на 15 минут · {prepay} ₽",
             callback_data=payload,
         )
     else:
@@ -115,11 +115,11 @@ def confirm_keyboard(date: str, time: str, fmt: str | None = None) -> InlineKeyb
     return builder.as_markup()
 
 
-def reschedule_confirm_keyboard(date: str, time: str) -> InlineKeyboardMarkup:
+def reschedule_confirm_keyboard(date: str, time: str, booking_id: int) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.button(
         text="✅ Да, перенести",
-        callback_data=f"confirm_reschedule|{date}|{time}",
+        callback_data=f"confirm_reschedule|{date}|{time}|{booking_id}",
     )
     builder.button(text="🏠 В меню", callback_data="menu|main")
     builder.adjust(1)
@@ -130,9 +130,10 @@ def client_bookings_keyboard(
     bookings: Sequence[dict[str, Any]],
     today: date | None = None,
 ) -> InlineKeyboardMarkup:
-    from datetime import date
+    from bot import config, ics, telemost
+    now = config.now_local()
     if today is None:
-        today = date.today()
+        today = now.date()
     builder = InlineKeyboardBuilder()
     for booking in bookings:
         if booking["status"] != "active":
@@ -140,12 +141,17 @@ def client_bookings_keyboard(
         booking_date = datetime.strptime(booking["date"], "%Y-%m-%d").date()
         is_past = booking_date < today
         
-        if booking.get("meeting_url"):
+        state = booking.get("payment_state")
+        confirmed = state in {"awaiting_final", "final_submitted", "paid"}
+        live = confirmed and not is_past and ics.session_end(booking) > now
+        if live:
+            builder.button(text="📎 Добавить в календарь", callback_data=f"calendar|{booking['id']}")
+        if live and telemost.valid_url(booking.get("meeting_url")):
             builder.button(
                 text=f"🔗 Ссылка на встречу {booking['date']} {booking['time']}",
                 callback_data=f"link|{booking['id']}",
             )
-        if not is_past:
+        if not is_past and (booking_date != now.date() or booking["time"] > now.strftime("%H:%M")):
             builder.button(
                 text=f"📅 Перенести {booking['date']} {booking['time']}",
                 callback_data=f"reschedule|{booking['id']}",
@@ -239,8 +245,10 @@ def close_confirm_keyboard(date: str) -> InlineKeyboardMarkup:
 
 
 def consent_keyboard(resume: str = "booking") -> InlineKeyboardMarkup:
+    from bot.config import CONSENT_VERSION
+
     builder = InlineKeyboardBuilder()
-    builder.button(text="✅ Согласен(на)", callback_data=f"consent|yes|{resume}")
+    builder.button(text="✅ Согласен(на)", callback_data=f"consent|yes|{resume}|{CONSENT_VERSION}")
     builder.button(text="❌ Не согласен(на)", callback_data=f"consent|no|{resume}")
     builder.adjust(1)
     return builder.as_markup()

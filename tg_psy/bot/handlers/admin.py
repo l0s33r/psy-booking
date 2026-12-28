@@ -1,10 +1,10 @@
 """Admin (psychologist) handlers."""
 
 import asyncio
+import html
 import logging
 import re
 from datetime import datetime, timedelta
-from urllib.parse import urlparse
 
 from aiogram import Bot, F, Router
 from aiogram.filters import BaseFilter, Command
@@ -12,7 +12,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 
-from bot import channels, db, ics, keyboards, payment, privacy, telemost
+from bot import channel_flow, channels, db, ics, keyboards, payment, privacy, telemost
 from bot.config import ADMIN_IDS, BOT_RETENTION_DAYS, DAYS_AHEAD, DB_PATH, WORK_END, WORK_START
 from bot.handlers import (
     booking_channel,
@@ -103,9 +103,14 @@ def _schedule_text(date: str) -> str:
                     f" ({channels.label(channel)} ID "
                     f"{booking.get('channel_user_id') or '—'})"
                 )
-            lines.append(
-                f"• {booking['time']} — {client_label(booking)}{suffix}"
-            )
+            status = {
+                "awaiting_prepay": "временная бронь",
+                "prepay_submitted": "проверить предоплату",
+                "awaiting_final": "предоплата получена",
+                "final_submitted": "проверить доплату",
+                "paid": "оплачено полностью",
+            }.get(booking.get("payment_state"), "запись")
+            lines.append(f"• {booking['time']} — {client_label(booking)}{html.escape(suffix)} · {status}")
         lines.extend(
             [
                 "",
@@ -389,7 +394,7 @@ async def show_schedule_for_date(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("admin_cancel|"))
 async def admin_cancel_booking(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
-    if len(parts) != 2 or not parts[1].isdigit():
+    if len(parts) != 2 or not re.fullmatch(r"[0-9]{1,18}", parts[1]):
         await callback.answer("Некорректные данные", show_alert=True)
         return
 
@@ -417,7 +422,7 @@ async def admin_cancel_booking(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("admin_cancel_yes|"))
 async def confirm_admin_cancel_booking(callback: CallbackQuery, bot: Bot) -> None:
     parts = callback.data.split("|") if callback.data else []
-    if len(parts) != 2 or not parts[1].isdigit():
+    if len(parts) != 2 or not re.fullmatch(r"[0-9]{1,18}", parts[1]):
         await callback.answer("Некорректные данные", show_alert=True)
         return
 
@@ -674,7 +679,7 @@ async def cmd_meeting(message: Message) -> None:
         await message.answer(MEETING_USAGE, parse_mode="HTML")
         return
 
-    if len(parts) < 3 or not parts[2].isdigit():
+    if len(parts) < 3 or not re.fullmatch(r"[0-9]{1,18}", parts[2]):
         await message.answer(MEETING_USAGE, parse_mode="HTML")
         return
 
@@ -753,12 +758,7 @@ def _retry_meeting_sync(booking: dict) -> tuple[bool, str]:
 
 
 def _is_telemost_url(url: str) -> bool:
-    parsed = urlparse(url)
-    return (
-        parsed.scheme == "https"
-        and bool(parsed.netloc)
-        and (parsed.netloc == "telemost.yandex.ru" or parsed.netloc.endswith(".telemost.yandex.ru"))
-    )
+    return telemost.valid_url(url)
 
 
 async def _notify_payment_client(bot: Bot, booking: dict, text: str) -> None:
@@ -770,17 +770,29 @@ async def _notify_payment_client(bot: Bot, booking: dict, text: str) -> None:
             logging.getLogger(__name__).warning(
                 "payment client notify failed: %s", exc.__class__.__name__
             )
+            db.queue_channel_message(DB_PATH, "telegram", str(booking["tg_id"]), text, booking_id=booking["id"])
     elif channel in ("vk", "max") and booking.get("channel_user_id"):
         db.queue_channel_message(
-            DB_PATH, channel, str(booking["channel_user_id"]), text
+            DB_PATH, channel, str(booking["channel_user_id"]), text, booking_id=booking["id"]
         )
 
 
-def _payment_stage_parts(callback: CallbackQuery) -> tuple[int, str] | None:
-    parts = callback.data.split("|") if callback.data else []
-    if len(parts) != 3 or not parts[1].isdigit() or parts[2] not in ("prepay", "final"):
+async def _finish_review(callback: CallbackQuery, message: str) -> None:
+    # Telegram may time out the button even though the transaction succeeded.
+    try:
+        await callback.answer(message)
+        if callback.message is not None:
+            await callback.message.edit_reply_markup(reply_markup=None)
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Could not update review keyboard (%s)", type(exc).__name__)
+
+
+def _payment_stage_parts(callback: CallbackQuery) -> tuple[int, str, int] | None:
+    # Legacy buttons are valid only for proofs already pending at migration.
+    match = re.fullmatch(r"pay_(?:ok|no)\|([0-9]{1,18})\|(prepay|final)(?:\|([0-9]{1,9}))?", callback.data or "")
+    if not match:
         return None
-    return int(parts[1]), parts[2]
+    return int(match[1]), match[2], int(match[3] or 0)
 
 
 @router.callback_query(F.data.startswith("pay_ok|"))
@@ -789,46 +801,28 @@ async def confirm_payment(callback: CallbackQuery, bot: Bot) -> None:
     if parsed is None:
         await callback.answer("Некорректные данные", show_alert=True)
         return
-    booking_id, stage = parsed
+    booking_id, stage, revision = parsed
     booking = db.payment_booking(DB_PATH, booking_id)
-    if booking:
-        booking_id = booking["id"]
-    
-    # Allow confirming from both awaiting_prepay (manual admin confirm) and prepay_submitted (after screenshot)
-    if stage == "prepay":
-        valid_states = ["awaiting_prepay", "prepay_submitted"]
-    else:
-        valid_states = ["awaiting_final", "final_submitted"]
-    
-    if booking is None or booking.get("payment_state") not in valid_states:
-        await callback.answer("Статус оплаты уже изменился — обновите сообщение", show_alert=True)
+    if booking is None:
+        await callback.answer("Запись не найдена", show_alert=True)
         return
-
-    if not db.mark_payment_verified(DB_PATH, booking_id, stage):
+    booking_id = booking["id"]
+    if not db.mark_payment_verified(DB_PATH, booking_id, stage, revision):
         await callback.answer("Статус записи изменился. Обновите сообщение.", show_alert=True)
         return
-    await callback.answer("✅ Оплата подтверждена, уведомление отправлено клиенту")
-    if callback.message is not None:
-        try:
-            await callback.message.edit_reply_markup(reply_markup=None)
-        except Exception:  # noqa: BLE001
-            pass
-
+    await _finish_review(callback, "✅ Оплата подтверждена")
+    fmt = booking.get("format") or "regular"
+    label = channel_flow.FORMAT_LABELS.get(fmt, channel_flow.FORMAT_LABELS["regular"])
+    total = payment.FORMAT_PRICES.get(fmt, payment.FORMAT_PRICES["regular"])
     if stage == "prepay":
-        fmt = booking.get("format")
-        fmt_labels = {
-            "diag": "Диагностическая консультация (60 минут)",
-            "regular": "Регулярная сессия (60 минут)",
-            "extended": "Расширенная сессия (80 минут)",
-        }
-        total = payment.FORMAT_PRICES.get(fmt or "", payment.FORMAT_PRICES["regular"])
-        remaining = total - total // 2
+        remaining = total - (booking.get("payment_prepay_amount") or payment.prepay_amount(fmt))
         caption = (
             "✅ <b>Оплата подтверждена — вы записаны!</b>\n\n"
             f"📅 {format_date_label(booking['date'])}, {booking['time']} (время по Москве)\n"
-            f"📋 Формат: {fmt_labels.get(fmt or '', 'Регулярная сессия (60 минут)')}\n\n"
+            f"📋 Формат: {label}\n\n"
             f"💳 Остаток {remaining} ₽ оплатите после сессии по тем же реквизитам, что и предоплату.\n"
-            "📎 Файл добавит встречу в календарь, чтобы вы её не пропустили."
+            "📎 Откройте файл и сохраните встречу в календаре. Скачать его снова можно в /bookings.\n"
+            "Ссылка на Яндекс Телемост придёт сюда перед встречей."
         )
         # Send ICS for Telegram channel
         sent = False
@@ -843,26 +837,19 @@ async def confirm_payment(callback: CallbackQuery, bot: Bot) -> None:
                 booking,
                 "✅ Оплата подтверждена — вы записаны!\n\n"
                 f"📅 {format_date_label(booking['date'])}, {booking['time']} (время по Москве)\n"
-                f"📋 Формат: {fmt_labels.get(fmt or '', 'Регулярная сессия (60 минут)')}\n\n"
-                f"💳 Остаток {remaining} ₽ оплатите после сессии по тем же реквизитам, что и предоплату:\n"
-                f"{payment._details_text()}\n"
-                "Пришлите скриншот оплаты сюда же.",
+                f"📋 Формат: {label}\n\n"
+                f"💳 Остаток {remaining} ₽ оплатите после сессии по тем же реквизитам.\n"
+                "После встречи пришлите скриншот доплаты."
+                + (" Файл для календаря доступен в /bookings." if booking["channel"] == "telegram" else ""),
             )
         return
 
     await _notify_payment_client(bot, booking, "✅ Оплата подтверждена полностью. Спасибо!")
-    fmt = booking.get("format")
-    fmt_labels = {
-        "diag": "Диагностическая консультация (60 минут)",
-        "regular": "Регулярная сессия (60 минут)",
-        "extended": "Расширенная сессия (80 минут)",
-    }
-    total = payment.FORMAT_PRICES.get(fmt or "", payment.FORMAT_PRICES["regular"])
     package = (
         "🧾 <b>Оплата завершена — сформируйте чек в «Мой налог»</b>\n\n"
         f"Клиент: {client_label(booking)}\n"
         f"Запись №{booking_id}, {format_date_label(booking['date'])} {booking['time']} (время по Москве)\n"
-        f"Формат: {fmt_labels.get(fmt or '', 'Регулярная сессия (60 минут)')}\n"
+        f"Формат: {label}\n"
         f"Сумма итого: {total} ₽"
     )
     for admin_id in ADMIN_IDS:
@@ -885,30 +872,16 @@ async def reject_payment(callback: CallbackQuery, bot: Bot) -> None:
     if parsed is None:
         await callback.answer("Некорректные данные", show_alert=True)
         return
-    booking_id, stage = parsed
+    booking_id, stage, revision = parsed
     booking = db.payment_booking(DB_PATH, booking_id)
-    if booking:
-        booking_id = booking["id"]
-    
-    # Allow rejection from awaiting_* states (Telegram) and submitted states (VK/MAX)
-    if stage == "prepay":
-        valid_states = ["awaiting_prepay", "prepay_submitted"]
-    else:
-        valid_states = ["awaiting_final", "final_submitted"]
-    
-    if booking is None or booking.get("payment_state") not in valid_states:
-        await callback.answer("Скриншот ещё не был отправлен — отклонять нечего", show_alert=True)
+    if booking is None:
+        await callback.answer("Запись не найдена", show_alert=True)
         return
-
-    if not db.mark_payment_rejected(DB_PATH, booking_id, stage):
+    booking_id = booking["id"]
+    if not db.mark_payment_rejected(DB_PATH, booking_id, stage, revision):
         await callback.answer("Статус записи изменился. Обновите сообщение.", show_alert=True)
         return
-    await callback.answer("Скриншот отклонён")
-    if callback.message is not None:
-        try:
-            await callback.message.edit_reply_markup(reply_markup=None)
-        except Exception:  # noqa: BLE001
-            pass
+    await _finish_review(callback, "Скриншот отклонён")
     current = db.payment_booking(DB_PATH, booking_id)
     if not current or current["status"] != "active":
         return  # Expiry already queued a notification.
@@ -930,18 +903,17 @@ async def reject_payment(callback: CallbackQuery, bot: Bot) -> None:
 @router.callback_query(F.data.startswith("receipt_done|"))
 async def receipt_issued(callback: CallbackQuery, bot: Bot) -> None:
     parts = callback.data.split("|") if callback.data else []
-    if len(parts) != 2 or not parts[1].isdigit():
+    if len(parts) != 2 or not re.fullmatch(r"[0-9]{1,18}", parts[1]):
         await callback.answer("Некорректные данные", show_alert=True)
         return
     booking_id = int(parts[1])
     booking = db.payment_booking(DB_PATH, booking_id)
     if booking:
         booking_id = booking["id"]
-    if booking is None or booking.get("receipt_issued_at"):
+    if not booking or not db.mark_receipt_issued(DB_PATH, booking_id):
         await callback.answer("Чек уже отмечен", show_alert=True)
         return
 
-    db.mark_receipt_issued(DB_PATH, booking_id)
     await callback.answer("Чек отмечен как выданный")
     if callback.message is not None:
         try:
@@ -963,7 +935,7 @@ async def show_meetings(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("mretry|"))
 async def retry_meeting_callback(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
-    if len(parts) != 2 or not parts[1].isdigit():
+    if len(parts) != 2 or not re.fullmatch(r"[0-9]{1,18}", parts[1]):
         await callback.answer("Некорректные данные", show_alert=True)
         return
     booking = await asyncio.to_thread(db.get_booking_full, DB_PATH, int(parts[1]))
@@ -979,7 +951,7 @@ async def retry_meeting_callback(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("mlink|"))
 async def resend_link_callback(callback: CallbackQuery) -> None:
     parts = callback.data.split("|") if callback.data else []
-    if len(parts) != 2 or not parts[1].isdigit():
+    if len(parts) != 2 or not re.fullmatch(r"[0-9]{1,18}", parts[1]):
         await callback.answer("Некорректные данные", show_alert=True)
         return
     booking = await asyncio.to_thread(db.get_booking_full, DB_PATH, int(parts[1]))

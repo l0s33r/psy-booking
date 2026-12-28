@@ -23,7 +23,7 @@ def _get_int(name: str, default: int) -> int:
 
 BOT_TOKEN: str = os.getenv("BOT_TOKEN", "").strip()
 
-CONSENT_VERSION: str = "consent-2026-12-18"
+CONSENT_VERSION: str = "consent-2026-12-28"
 
 
 def _get_int_list(name: str, default: tuple[int, ...] = ()) -> tuple[int, ...]:
@@ -54,7 +54,7 @@ WORK_START: str = "10:00"
 WORK_END: str = "19:00"
 
 # --- website integration -------------------------------------------------
-MIN_LEAD_MINUTES: int = _get_int("MIN_LEAD_MINUTES", 0)   # no booking closer than this to the slot start
+MIN_LEAD_MINUTES: int = max(30, _get_int("MIN_LEAD_MINUTES", 30))   # no booking closer than this to the slot start
 WEB_RETENTION_DAYS: int = _get_int("WEB_RETENTION_DAYS", 30)  # website clients' personal fields are erased after this
 BOT_RETENTION_DAYS: int = _get_int("BOT_RETENTION_DAYS", 30)  # Telegram clients' data retention
 OUTBOX_POLL_SECONDS: int = 3

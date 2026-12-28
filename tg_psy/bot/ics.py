@@ -7,7 +7,7 @@ moment regardless of the device's own time zone.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 FORMAT_DURATIONS = {"diag": 60, "regular": 60, "extended": 80}
@@ -20,11 +20,28 @@ _TZID = "Europe/Moscow"
 
 def _escape(text: str) -> str:
     return (
-        text.replace("\\", "\\\\")
+        text.replace("\r\n", "\n").replace("\r", "\n").replace("\\", "\\\\")
         .replace(";", "\\;")
         .replace(",", "\\,")
         .replace("\n", "\\n")
     )
+
+
+def _fold(line: str) -> str:
+    """RFC 5545 folds at 75 octets, never inside a UTF-8 codepoint."""
+    parts = []
+    current = ""
+    for char in line:
+        if len((current + char).encode()) > 75:
+            parts.append(current)
+            current = " "
+        current += char
+    return "\r\n".join([*parts, current])
+
+
+def session_end(booking):
+    start = datetime.fromisoformat(f"{booking['date']}T{booking['time']}")
+    return start + timedelta(minutes=FORMAT_DURATIONS.get(booking.get("format"), DEFAULT_DURATION_MINUTES))
 
 
 def build_ics(
@@ -53,7 +70,9 @@ def build_ics(
         "END:STANDARD",
         "END:VTIMEZONE",
         "BEGIN:VEVENT",
-        f"UID:{uid}",
+        f"UID:{_escape(uid)}",
+        datetime.now(timezone.utc).strftime("DTSTAMP:%Y%m%dT%H%M%SZ"),
+        "CLASS:PRIVATE",
         f"DTSTART;TZID={_TZID}:{stamp(start)}",
         f"DTEND;TZID={_TZID}:{stamp(end)}",
         f"SUMMARY:{_escape(summary)}",
@@ -64,10 +83,15 @@ def build_ics(
         "ACTION:DISPLAY",
         "DESCRIPTION:Завтра консультация с психологом",
         "END:VALARM",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT15M",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Через 15 минут встреча. Проверьте чат бота.",
+        "END:VALARM",
         "END:VEVENT",
         "END:VCALENDAR",
     ]
-    return ("\r\n".join(lines) + "\r\n").encode("utf-8")
+    return ("\r\n".join(map(_fold, lines)) + "\r\n").encode("utf-8")
 
 
 def build_for_booking(booking: dict[str, Any]) -> bytes:

@@ -27,13 +27,13 @@
 <link rel="icon" href="/images/daisy.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 <link rel="preload" as="font" href="/fonts/manrope-latin.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/style.css?v=garden1">
+<link rel="stylesheet" href="/css/style.css?v=portrait2">
 <link rel="preload" as="image" href="/images/name-en.svg">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://juliaturbasova.ru/#person","name":"Julia Turbasova","alternateName":["Турбасова Юлия Игоревна","Julia Turbasova"],"url":"https://juliaturbasova.ru/","jobTitle":"Psychologist","image":"https://juliaturbasova.ru/images/julia-1.jpg","sameAs":["https://t.me/psycho_julia","https://vk.ru/club240296520","https://t.me/berezhny_dialog","https://www.avito.ru/user/74664c97c73a208ea9275a5a7291e1ad/profile?src=sharing"]},{"@type":"WebSite","url":"https://juliaturbasova.ru/","name":"Julia Turbasova","publisher":{"@id":"https://juliaturbasova.ru/#person"},"inLanguage":["ru","en"]},{"@type":"Service","name":"Online counselling","provider":{"@id":"https://juliaturbasova.ru/#person"},"offers":[{"@type":"Offer","name":"Diagnostic consultation","description":"Diagnostic consultation · 60 minutes","price":1000,"priceCurrency":"RUB","url":"https://juliaturbasova.ru/en/#pricing"},{"@type":"Offer","name":"Regular sessions","description":"Regular sessions · 60 minutes","price":1500,"priceCurrency":"RUB","url":"https://juliaturbasova.ru/en/#pricing"},{"@type":"Offer","name":"Extended session","description":"Extended session · 80 minutes","price":2000,"priceCurrency":"RUB","url":"https://juliaturbasova.ru/en/#pricing"}]},{"@type":"FAQPage","url":"https://juliaturbasova.ru/en/#faq","inLanguage":"en","mainEntity":[{"@type":"Question","name":"How do the consultations work?","acceptedAnswer":{"@type":"Answer","text":"Sessions take place online via Yandex Telemost. You’ll receive the link in the bot you used to book."}},{"@type":"Question","name":"How long is a session and what does it cost?","acceptedAnswer":{"@type":"Answer","text":"Diagnostic consultation — 60 minutes, 1000 RUB; regular session — 60 minutes, 1500 RUB; extended — 80 minutes, 2000 RUB."}},{"@type":"Question","name":"When do I pay?","acceptedAnswer":{"@type":"Answer","text":"Pay 50% and send a screenshot to the bot within 15 minutes or the slot will be released. Pay the balance after the session."}},{"@type":"Question","name":"Can I cancel or reschedule a consultation?","acceptedAnswer":{"@type":"Answer","text":"Yes. Cancellation or rescheduling is free if you let me know at least 24 hours before the start. Later changes are agreed individually."}},{"@type":"Question","name":"How soon will you reply?","acceptedAnswer":{"@type":"Answer","text":"I respond within a day"}},{"@type":"Question","name":"Is this emergency help?","acceptedAnswer":{"@type":"Answer","text":"No. Online consultations are not a substitute for emergency assistance. If you or someone near you is in danger, call your local emergency number (112 in Russia)."}}]}]}</script>
-<script defer src="/js/i18n.js?v=garden1"></script>
-<script defer src="/js/app.js?v=garden1"></script>
-<script defer src="/js/booking.js?v=garden1"></script>
-<script defer src="/js/quiz.js?v=garden1"></script>
+<script defer src="/js/i18n.js?v=portrait2"></script>
+<script defer src="/js/app.js?v=portrait2"></script>
+<script defer src="/js/booking.js?v=portrait2"></script>
+<script defer src="/js/quiz.js?v=portrait2"></script>
 </head><body>
 <a class="skip" href="#booking" data-swap="К записи">Skip to booking</a>
 <noscript><a class="no-js" href="/?lang=ru">RU</a></noscript>
@@ -68,7 +68,16 @@
     <a id="nextSlot" class="next-slot" href="#booking" hidden></a>
   </div>
   <div class="garden">
-    <img width="1254" height="1254" fetchpriority="high" src="/images/garden.webp" srcset="/images/garden-sm.webp 700w, /images/garden.webp 1254w" sizes="(max-width:760px) 98vw, (max-width:1400px) 50vw, 690px" alt="">
+    <div class="sunrise">
+      <img width="680" height="1362" fetchpriority="high" src="/images/julia-1.webp" srcset="/images/julia-1-420.webp 420w, /images/julia-1.webp 680w" sizes="(max-width:760px) 92vw, (max-width:1400px) 46vw, 610px" alt="Julia Turbasova" data-swap-alt="Психолог Юлия Турбасова">
+    </div>
+    <svg class="sprig" aria-hidden="true" viewBox="0 0 210 240" fill="#51835a">
+      <path d="M80 220Q80 136 140 66M86 216Q120 152 186 150" stroke="#31583d" stroke-width="6" fill="none"/>
+      <path d="M80 215C66 130 8 106 17 146Q22 187 80 215M96 156C110 74 56 44 64 97Q69 125 96 156M105 156Q172 153 183 112C189 85 142 89 105 156M87 218C127 233 194 199 180 180Q167 158 87 218"/>
+      <path d="M81 215L36 150M97 154L77 95M105 156L163 113M88 216L160 185" stroke="#cadd9e" stroke-width="3" fill="none"/>
+    </svg>
+    <img class="bloom" src="/images/daisy.svg" width="112" height="112" alt="">
+    <img class="bud" src="/images/daisy.svg" width="80" height="80" alt="">
     <svg class="rays" viewBox="0 0 74 70" aria-hidden="true"><path d="M5 34L31 40M19 5L39 26M54 3L52 22"/></svg>
   </div>
 </section>
@@ -92,8 +101,12 @@
       <h2 data-swap="Я Юлия. Давайте знакомиться!">Hi, I’m Julia!</h2>
       <p data-swap="Можно прийти без готового запроса. Начнём с того, что сейчас занимает ваши мысли, и вместе разберёмся, что хотелось бы изменить. Я работаю индивидуально со взрослыми из разных стран по видеосвязи.">You don’t need to have it all figured out. We can start with whatever is on your mind and explore what you’d like to change. I meet individually with adults around the world by video.</p>
       <h3 id="education" data-swap="Образование">Education</h3>
+      <div class="degree">
+        <h4 data-swap="Основное образование">University education</h4>
+        <p data-swap="Саратовский государственный университет имени Н. Г. Чернышевского, факультет психологии.">Saratov State University (SSU), Faculty of Psychology.</p>
+      </div>
+      <h4 data-swap="Дополнительное образование и практика">Further training and practice</h4>
       <ul class="education">
-        <li data-swap="Саратовский государственный университет имени Н. Г. Чернышевского, факультет психологии.">Basic education: Saratov State University (SSU), Faculty of Psychology.</li>
         <li data-swap="Международный университет профессиональной переподготовки (МУПП), «Психолог-консультант».">International University of Professional Retraining (MUPP), Counselling Psychology.</li>
         <li data-swap="«Углубленная» программа профессиональной переподготовки по специальности «Клиническая (медицинская) психология».">Advanced professional retraining programme in Clinical (Medical) Psychology.</li>
         <li data-swap="Регулярные супервизии и профильные курсы по КПТ и гештальт-подходу.">Regular professional supervision and further training in CBT and Gestalt therapy.</li>

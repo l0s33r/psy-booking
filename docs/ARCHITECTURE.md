@@ -63,8 +63,8 @@ The visitor selects a slot in the public calendar and confirms the booking in th
 
 ## Booking limits
 
-One booking with an incomplete payment is allowed per account in each channel.
-An unpaid booking may be created or rescheduled a combined total of three times within
+Each messenger account can have one upcoming appointment. An outstanding balance also blocks a new reservation. The public booking window starts at least 30 minutes ahead so there is time for payment and meeting setup.
+The account may create or move a booking a combined total of three times within
 a rolling hour. Cancellation does not restore an attempt. Rescheduling retains the
 original expiry time. The expiry is stored in SQLite in Unix seconds. The bot checks
 it on startup and every two seconds. Canceling the booking and queueing a notification
@@ -76,7 +76,13 @@ final payment after an appointment is not subject to this timer. Legacy records 
 no expiry must be reviewed manually, because Telegram previously could forward a
 screenshot to the administrator without updating the database status.
 
+Each submission increments a revision. Review buttons include that revision, the booking ID and the payment stage. Only a submitted proof matching all three can change state. Pre-migration buttons apply to revision zero only. The transaction rejects duplicate proof hashes and retains the deposit hash through settlement. Telegram hashes the stable photo identifier. A different image of the same transfer can still pass this check, so the administrator verifies the transaction with the bank.
+
 ## Bot delivers a notification
+
+The scheduler claims and queues appointment reminders in one transaction. Each queued reminder points to its booking. Delivery skips cancelled or replaced rows and suppresses balance requests once proof has arrived. In Telegram the client can retrieve an ICS file through an owner-checked callback after deposit approval. The file uses Moscow time, private visibility and alarms at 24 hours and 15 minutes. A calendar import is a snapshot. After a move the client removes the previous event and imports the new file.
+
+The worker updates the practice profile in a separate startup task. A bot ID and revision marker in SQLite prevent repeat writes after a successful update.
 
 Every three seconds, `background_loop` in `bot/main.py` takes ready `outbox_due` rows
 and sends an HTML message to the psychologist. On an error, `outbox_fail` increments
@@ -119,6 +125,7 @@ bookings(id PK, tg_id, date, time, status,       -- 'active' | 'cancelled'
 
 channel_users(channel, user_id PK, name)         -- VK/MAX clients
 telegram_messages(id PK, booking_id, chat_id, message_id, kind)
+outbound_messages(id PK, channel, user_id, booking_id, notice, text, sent_at, ...)
 admin_events(id PK, booking_id, ...)             -- events for the psychologist outside Telegram
 
 outbox(id PK, booking_id, chat_id, created_at, attempts,

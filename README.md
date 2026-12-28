@@ -35,11 +35,21 @@ API requests may complete out of order. In [booking.js](site/js/booking.js) I ch
 
 VK receives events through Long Poll. For MAX, the [PHP handler](site/api/max_webhook.php) verifies the secret and stores the event in a private directory for Python to retrieve. Both channels pass events to the [shared conversation module](tg_psy/bot/channel_flow.py). Time selection and booking confirmation rules can therefore be changed in one place.
 
-### Keeping a human in control
+### From reservation to consultation
 
-The [payment module](tg_psy/bot/payment.py) uses RapidOCR for VK and MAX to check the amount on a screenshot. The administrator sees the original image and manually confirms the prepayment. Clients can complete a booking even if recognition is unavailable.
+A client can hold one upcoming appointment per messenger account. The bot allows three reservations or moves in a rolling hour, including cancelled attempts. It checks the full 60 or 80 minutes against the schedule in a single SQLite write transaction.
 
-The [scheduler](tg_psy/bot/scheduler.py) sends a reminder one day before the appointment and creates a Yandex Telemost meeting 15 minutes before the consultation. In the event of a timeout, it is unknown whether the service successfully created the meeting. To prevent duplicates, the scheduler notifies the psychologist and leaves the decision to retry the meeting creation to them.
+| Session | Duration | Full price | Deposit |
+| --- | ---: | ---: | ---: |
+| Initial consultation | 60 min | ₽1,000 | ₽500 |
+| Regular session | 60 min | ₽1,500 | ₽750 |
+| Extended session | 80 min | ₽2,000 | ₽1,000 |
+
+The client has 15 minutes to transfer 50% and send a screenshot. The slot stays reserved during review. **The administrator must verify the incoming transfer in the bank** before approving the exact submission in Telegram. The [payment module](tg_psy/bot/payment.py) uses optional amount recognition for VK and MAX. The bank transfer and tax receipt are manual.
+
+In Telegram, use `/book` to choose a time and `/bookings` to check the status, retrieve the private calendar file, reschedule or cancel. The [scheduler](tg_psy/bot/scheduler.py) queues a reminder about a day ahead and creates a Telemost meeting 15 minutes before the appointment. An ambiguous API timeout goes to the psychologist for review to avoid duplicate meetings. After the consultation, the client transfers the balance and sends a second screenshot.
+
+See the [server configuration](docs/DEPLOY.md#bot) for transfer instructions, Telemost access and the one-time Telegram [profile photo](tg_psy/bot/avatar.jpg) and menu update.
 
 ## Mobile interface
 
@@ -88,7 +98,7 @@ bash scripts/check.sh dist
 
 For the same cross-browser check as CI, install the other two engines with `python -m playwright install --with-deps firefox webkit` and run `BROWSERS=chromium,firefox,webkit bash scripts/check.sh dist`. The full Telegram handoff runs in Chromium. All three engines cover public documents, sharing, consent controls and language changes.
 
-Choose a new output directory for each build. The builder copies the current contents of tracked runtime files into `site/`, `app/` and `tg_psy/`. Add new source files to Git before building. The checks run the PHP API and Chromium against the packaged application and a fresh database. They follow a selection through consent, booking, payment approval, calendar invitation, rescheduling and cancellation. Telegram transport is mocked.
+Choose a new output directory for each build. The builder copies the current contents of tracked runtime files into `site/`, `app/` and `tg_psy/`. Add new source files to Git before building. The checks run the PHP API and Chromium against the packaged application and a fresh database. They follow a selection through consent, booking, payment approval, calendar invitation, rescheduling, reminder delivery, meeting creation and cancellation. Telegram and Telemost transports are mocked.
 
 ## Production and updates
 

@@ -3,17 +3,17 @@
 A bot for booking client consultations with one psychologist. The psychologist acts
 as administrator: they configure working hours, view the schedule, and close days when needed.
 
-Stack: Python 3.11+, aiogram 3.x, sqlite3 (no ORM), python-dotenv, pytest.
+Stack: Python 3.11+, aiogram 3.34+ within version 3, sqlite3 (no ORM), python-dotenv, pytest.
 
 ## Features
 
 **For clients**
 
-- choose a date and available time;
-- confirm a booking;
-- view all their own bookings;
-- cancel an active booking;
-- notify the psychologist of new bookings and cancellations.
+- Use `/book` to pick a time and format in Moscow time.
+- Transfer the 50% deposit and send a screenshot as a photo within 15 minutes.
+- Use `/bookings` to review current and recent appointments, import the calendar event, join Telemost, move or cancel a booking.
+- Pay the balance after the meeting and send a separate screenshot.
+- Use `/documents`, `/privacy` and `/delete_me` to manage documents and personal data.
 
 **For the psychologist (`/admin`)**
 
@@ -30,33 +30,15 @@ Stack: Python 3.11+, aiogram 3.x, sqlite3 (no ORM), python-dotenv, pytest.
 3. Choose the bot's name (visible to users).
 4. Choose the bot's username; it must end in `bot`
    (e.g. `my_psy_booking_bot`).
-5. BotFather sends a token in the form `123456789:AAExampleTokenFromBotFather`.
-   Save it as the value for `BOT_TOKEN`.
+5. Save the token in a private environment file on the server.
 
 ## 2. Find your Telegram ID
 
-1. Find the **@userinfobot** bot.
-2. Send it `/start`.
-3. The bot displays your ID (a number, e.g. `123456789`).
-4. This is the `ADMIN_ID` value, i.e. the psychologist's ID with access to `/admin`.
+Use your own Telegram account export or a trusted local Bot API client to read the numeric sender ID of your private message to the bot. Only trusted practice administrators should receive access to client information and payment screenshots.
 
-## 3. Configure .env
+## 3. Configure the worker
 
-Copy the example configuration:
-
-```bash
-cp .env.example .env
-```
-
-Complete `.env`:
-
-```dotenv
-BOT_TOKEN=123456789:AAExampleTokenFromBotFather
-ADMIN_ID=123456789
-```
-
-- `BOT_TOKEN` — token from @BotFather.
-- `ADMIN_ID` — psychologist's Telegram ID.
+Copy `.env.example` to `.env` outside the web root with permissions set to 600. Configure `BOT_TOKEN`, `ADMIN_ID`, `PAYMENT_DETAILS`, the optional `PAYMENT_RECIPIENT_NAME`, and `TELEMOST_OAUTH_TOKEN`. Follow the [deployment guide](../docs/DEPLOY.md#bot) for profile publishing, transfer review and meeting setup.
 
 Other settings are in `bot/config.py`:
 
@@ -159,6 +141,7 @@ bot/
 ├── channels.py     # outbound messages to Telegram/VK/MAX
 ├── vk_bot.py       # VK Long Poll
 ├── max_bot.py      # MAX: webhook update spool + POST /messages
+├── profile.py      # One-time practice profile and command menu update
 ├── scheduler.py    # Telemost meetings 15 minutes before consultation
 ├── telemost.py     # Yandex Telemost API client
 ├── privacy.py      # personal data retention and erasure

@@ -284,7 +284,7 @@ def test_reminder24_queued_once_via_outbound(path):
     date, time = start.date().isoformat(), start.strftime("%H:%M")
     booking_id = db.create_channel_booking(
         path, "telegram", "4242", date, time, name="Тест",
-        consent_version=config.CONSENT_VERSION,
+        consent_version=config.CONSENT_VERSION, payment_state="awaiting_final",
     )
     assert booking_id
 
@@ -321,6 +321,7 @@ def test_no_meeting_before_prepayment(path, monkeypatch):
     monkeypatch.setattr(scheduler, "_create_meeting", create)
     _scan()
     assert not calls
+    assert db.mark_payment_submitted(path, booking_id, "prepay", "unique", None)
     assert db.mark_payment_verified(path, booking_id, "prepay")
     _scan()
     assert calls == [booking_id]

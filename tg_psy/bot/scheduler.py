@@ -26,7 +26,7 @@ from datetime import datetime, timedelta
 
 from aiogram import Bot
 
-from bot import channels, config, db, redact, telemost
+from bot import channels, config, db, ics, payment, redact, telemost
 from bot.slots import format_date_label
 
 logger = logging.getLogger(__name__)
@@ -61,7 +61,7 @@ def _meeting_text(booking: dict) -> str:
         "🎥 <b>Ваша видеовстреча</b>\n\n"
         f"📅 {format_date_label(booking['date'])}, {booking['time']}\n\n"
         "Ссылка для входа в Яндекс Телемост:\n"
-        f"{booking['meeting_url']}\n\n"
+        f"{html.escape(booking['meeting_url'])}\n\n"
         "Подключитесь за 2–3 минуты до начала. Ссылка создана для этой "
         "консультации."
     )
@@ -225,6 +225,14 @@ async def _create_meeting(session, booking: dict) -> None:
 # -------------------------------------------------------------- delivery
 async def _deliver_link(bot: Bot, session, booking: dict) -> None:
     booking_id = int(booking["id"])
+    current = db.get_booking_full(config.DB_PATH, booking_id)
+    if (not current or current["status"] != "active" or current["meeting_url"] != booking["meeting_url"]
+            or current["payment_state"] in ("awaiting_prepay", "prepay_submitted")
+            or current["link_sent_at"] or ics.session_end(current) <= config.now_local()):
+        return
+    if not telemost.valid_url(current["meeting_url"]):
+        _warn_once(f"bad_link:{booking_id}", f"Проверьте адрес Телемоста для записи №{booking_id}", booking_id)
+        return
     channel = (booking.get("channel") or "telegram").lower()
     user_id = str(booking.get("channel_user_id") or booking.get("tg_id") or "")
     if not user_id:
@@ -317,7 +325,7 @@ async def _scan(bot: Bot, t_session, c_session) -> None:
     now_ts = int(time.time())
     today = now.date()
     bookings = db.active_bookings_between(
-        config.DB_PATH, today.isoformat(), (today + timedelta(days=1)).isoformat()
+        config.DB_PATH, (today - timedelta(days=1)).isoformat(), (today + timedelta(days=1)).isoformat()
     )
 
     # 1. Recover rows stuck in 'creating' after a crash.
@@ -342,26 +350,13 @@ async def _scan(bot: Bot, t_session, c_session) -> None:
         if not user_id:
             continue
         reminder_text = (
-            "Напоминаю: завтра, "
+            "Напоминаю, "
             + _slot(booking)
-            + ", состоится консультация.\n"
+            + " по Москве состоится консультация.\n"
             "Ссылка на видеовстречу придёт сюда за 15 минут до начала.\n"
             "Если планы изменились, отмените или перенесите запись через «Мои записи»."
         )
-        if booking.get("payment_state") == "awaiting_prepay" and booking.get(
-            "payment_prepay_amount"
-        ):
-            reminder_text += (
-                f"\n💳 Предоплата {booking['payment_prepay_amount']} ₽ ещё не "
-                "подтверждена — пришлите скриншот оплаты в боте."
-            )
-        db.queue_channel_message(
-            config.DB_PATH,
-            booking.get("channel") or "telegram",
-            str(user_id),
-            reminder_text,
-        )
-        db.mark_reminder24_sent(config.DB_PATH, int(booking["id"]))
+        db.queue_booking_notice(config.DB_PATH, booking["id"], reminder_text)
 
     # 1c. Notify waitlisted clients whose slot has freed up.
     for waiter in db.waitlist_due(config.DB_PATH, now.isoformat(timespec="seconds")):
@@ -402,10 +397,24 @@ async def _scan(bot: Bot, t_session, c_session) -> None:
                 )
 
     for booking in bookings:
+        if booking.get("payment_state") == "prepay_submitted" and booking.get("hold_until"):
+            if now.timestamp() >= booking["hold_until"]:
+                _warn_once(f"review:{booking['id']}:{booking['proof_revision']}",
+                           f"Проверьте предоплату по записи №{booking['id']} · {_slot(booking)}. "
+                           "До подтверждения ссылка не отправится.", booking["id"])
         if booking.get("payment_state") in ("awaiting_prepay", "prepay_submitted"):
             continue
         start = _start(booking)
         if start is None:
+            continue
+        end = ics.session_end(booking)
+        if now >= end:
+            if (booking.get("payment_state") == "awaiting_final" and not booking.get("balance_notice_at")
+                    and now < end + timedelta(hours=12)):
+                db.queue_booking_notice(config.DB_PATH, booking["id"],
+                                        f"Остаток к оплате после консультации: {payment.prepay_amount(booking.get('format'))} ₽. "
+                                        "Используйте те же реквизиты и пришлите скриншот сюда. "
+                                        "Если уже оплатили, не переводите деньги повторно.", balance=True)
             continue
         lead_at = start - timedelta(minutes=config.MEETING_LEAD_MINUTES)
         state = booking.get("meeting_state") or ""

@@ -21,7 +21,7 @@ import asyncio
 import json
 import logging
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import aiohttp
 
@@ -54,6 +54,18 @@ class TelemostAmbiguous(TelemostError):
 
 def is_configured() -> bool:
     return bool(config.TELEMOST_OAUTH_TOKEN)
+
+
+def valid_url(url: str) -> bool:
+    """Only pass Yandex meeting links to clients, including manual recovery."""
+    if not url or any(ord(ch) <= 32 or ch in '<>"\\' for ch in url):
+        return False
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    return (parts.scheme == "https" and parts.netloc in {"telemost.yandex.ru", "telemost.yandex.com"}
+            and len(parts.path) > 1)
 
 
 async def create_conference(
@@ -110,7 +122,7 @@ async def create_conference(
 
     meeting_id = str(data.get("id") or "").strip()
     join_url = str(data.get("join_url") or "").strip()
-    if not meeting_id or not join_url.startswith("https://"):
+    if not meeting_id or not valid_url(join_url):
         raise TelemostAmbiguous("response has no valid id/join_url")
     return {"id": meeting_id, "join_url": join_url}
 

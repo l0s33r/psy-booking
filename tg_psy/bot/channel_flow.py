@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from bot import config, db, payment
+from bot import config, db, payment, telemost
 from bot.channels import label as channel_label
 from bot.slots import format_date_label, get_free_slots, upcoming_dates
 
@@ -251,13 +251,13 @@ def handle(
 
     if lower.startswith("reschedule|"):
         parts = lower.split("|")
-        if len(parts) != 2 or not parts[1].isdigit():
+        if len(parts) != 2 or not re.fullmatch(r"[0-9]{1,18}", parts[1]):
             return [("Некорректные данные.", MENU_BUTTONS)]
         return [_start_reschedule(path, channel, user_id, int(parts[1]))]
 
     if lower.startswith("link|"):
         parts = lower.split("|")
-        if len(parts) != 2 or not parts[1].isdigit():
+        if len(parts) != 2 or not re.fullmatch(r"[0-9]{1,18}", parts[1]):
             return [("Некорректные данные. Начните заново: /start", MENU_BUTTONS)]
         booking = db.get_booking_full(path, int(parts[1]))
         if (
@@ -265,20 +265,21 @@ def handle(
             or booking.get("channel") != channel
             or str(booking.get("channel_user_id")) != str(user_id)
             or booking["status"] != "active"
-            or not booking.get("meeting_url")
+            or booking.get("payment_state") not in {"paid", "awaiting_final", "final_submitted"}
+            or not telemost.valid_url(booking.get("meeting_url"))
         ):
             return [("Ссылка на встречу пока недоступна.", MENU_BUTTONS)]
         return [(f"🔗 Ссылка на встречу: {booking['meeting_url']}", MENU_BUTTONS)]
 
     if lower.startswith("cancel|"):
         parts = lower.split("|")
-        if len(parts) != 2 or not parts[1].isdigit():
+        if len(parts) != 2 or not re.fullmatch(r"[0-9]{1,18}", parts[1]):
             return [("Некорректные данные.", MENU_BUTTONS)]
         return [_cancel_confirm(path, channel, user_id, int(parts[1]))]
 
     if lower.startswith("cancel_yes|"):
         parts = lower.split("|")
-        if len(parts) != 2 or not parts[1].isdigit():
+        if len(parts) != 2 or not re.fullmatch(r"[0-9]{1,18}", parts[1]):
             return [("Некорректные данные.", MENU_BUTTONS)]
         return [_cancel(path, channel, user_id, int(parts[1]))]
 
@@ -453,7 +454,8 @@ def _my_bookings(path: str, channel: str, user_id: str) -> Reply:
     rows: list[list[Button]] = []
     for booking in bookings:
         lines.append(f"• {format_date_label(booking['date'])}, {booking['time']} (по Москве)")
-        if booking.get("meeting_url"):
+        if (booking.get("payment_state") in {"paid", "awaiting_final", "final_submitted"}
+                and telemost.valid_url(booking.get("meeting_url"))):
             rows.append([
                 {
                     "label": "🔗 Ссылка на встречу",
