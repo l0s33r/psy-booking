@@ -102,15 +102,17 @@ def test_public_tariffs_match_bot_and_calendar():
     from bot import ics, payment
 
     site = Path(__file__).resolve().parents[2] / "site"
-    html = (site / "index.html").read_text(encoding="utf-8")
-    english = (site / "js/i18n.js").read_text(encoding="utf-8")
-    offers = re.findall(r'\{"@type": "Offer",[^{}]+\}', html)
-    assert len(offers) == 3
-    for n, code in enumerate(("diag", "regular", "extended"), 1):
-        price, minutes = payment.FORMAT_PRICES[code], ics.FORMAT_DURATIONS[code]
-        offer = json.loads(offers[n - 1])
-        assert offer["price"] == price and f"{minutes} минут" in offer["description"]
-        assert f'price{n}_duration">{minutes} минут' in html
-        assert f'price{n}_price">{price} ₽' in html
-        assert f"price{n}_duration: '{minutes} minutes'" in english
-        assert f"price{n}_price: '{price} RUB'" in english
+    for locale, duration, currency in (("", "минут", "₽"), ("en", "minutes", "RUB")):
+        html = (site / locale / "index.html").read_text(encoding="utf-8")
+        schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        graph = json.loads(schema.group(1))["@graph"]
+        offers = next(item["offers"] for item in graph if item["@type"] == "Service")
+        assert len(offers) == 3
+        for index, code in enumerate(("diag", "regular", "extended")):
+            price, minutes = payment.FORMAT_PRICES[code], ics.FORMAT_DURATIONS[code]
+            offer = offers[index]
+            assert offer["@type"] == "Offer" and offer["priceCurrency"] == "RUB"
+            assert offer["price"] == price and f"{minutes} {duration}" in offer["description"]
+            card = next(c for c in html.split("</article>") if f'data-format="{code}"' in c)
+            assert f">{minutes} {duration}</span>" in card
+            assert f">{price} {currency}</p>" in card

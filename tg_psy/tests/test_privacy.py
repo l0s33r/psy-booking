@@ -448,7 +448,7 @@ def test_clear_pending_reschedule_helper(path, monkeypatch):
     key = channel_flow.reschedule_key("telegram", "42")
     db.set_meta(path, key, "9")
     client_handlers._clear_pending_reschedule(42)
-    assert db.get_meta(path, key) == ""
+    assert db.get_meta(path, key) is None
 
 
 def test_meeting_link_and_payment_review_keyboards():

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+node scripts/pages.mjs --check
 find app site tests -name '*.php' -print0 | xargs -0 -n 1 php -l
 for file in site/js/*.js; do node --check "$file"; done
 for file in scripts/*.sh tg_psy/deploy/*.sh; do bash -n "$file"; done

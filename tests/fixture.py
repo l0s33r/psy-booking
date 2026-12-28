@@ -41,7 +41,7 @@ def run(directory):
     shutil.copyfile(BUILD / "app/bootstrap.php", app / "bootstrap.php")
     port = int(os.getenv("PORT", "8765"))
     base = f"http://127.0.0.1:{port}"
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", DB_PATH=path, BASE_URL=base, APP_DIR=str(app),
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", DB_PATH=path, BASE_URL=base, PUBLIC_ROOT=str(BUILD / "site"), APP_DIR=str(app),
                APP_ENV_FILE=os.devnull, MAX_WEBHOOK_SECRET=secrets.token_hex(32),
                TELEGRAM_BOT_URL="https://t.me/example_test_bot", VK_BOT_URL="",
                MAX_BOT_URL="https://max.ru/example_test_bot")
@@ -59,7 +59,7 @@ def run(directory):
             else:
                 raise RuntimeError("Health check timed out")
             if "--check" in sys.argv:
-                for script in ("php_smoke.py", "browser_smoke.py"):
+                for script in ("php_smoke.py", "browser_smoke.py", "public_site.py"):
                     subprocess.run([sys.executable, ROOT / "tests" / script], check=True, env=env)
                 subprocess.run([sys.executable, ROOT / "tests/handoff.py", BUILD], check=True, env=env)
             else:

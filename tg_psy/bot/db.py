@@ -297,6 +297,23 @@ def set_meta(path: str, key: str, value: object) -> None:
         connection.close()
 
 
+def _clear_pending(connection, channel: str, user_id: str) -> None:
+    identity = f"{channel.lower()}:{user_id}"
+    connection.execute(
+        "DELETE FROM meta WHERE key IN (?, ?)",
+        ("channel_pending:" + identity, "channel_pending_reschedule:" + identity),
+    )
+
+
+def clear_pending(path: str, channel: str, user_id: str) -> None:
+    connection = _connect(path)
+    try:
+        with connection:
+            _clear_pending(connection, channel, user_id)
+    finally:
+        connection.close()
+
+
 def get_meta(path: str, key: str, default: str | None = None) -> str | None:
     connection = _connect(path)
     try:
@@ -809,6 +826,7 @@ def delete_telegram_user(path: str, tg_id: int, now: datetime | None = None) -> 
                 (stamp, tg_id),
             )
             _neutralise_admin_events(connection, booking_ids)
+            _clear_pending(connection, "telegram", str(tg_id))
             connection.execute("DELETE FROM users WHERE tg_id = ?", (tg_id,))
         return booking_ids
     finally:
@@ -1469,6 +1487,7 @@ def delete_channel_user_data(
                 (stamp, channel, str(user_id)),
             )
             _neutralise_admin_events(connection, all_booking_ids)
+            _clear_pending(connection, channel, str(user_id))
             connection.execute(
                 "DELETE FROM waitlist WHERE channel = ? AND user_id = ?",
                 (channel, str(user_id)),
@@ -1773,6 +1792,13 @@ def _review_payment(path, booking_id, stage, accepted):
                    WHERE id=? AND status='active' AND payment_state IN (?, ?)""",
                 (state, accepted, accepted, booking_id, waiting, stage + "_submitted"),
             ).rowcount == 1
+            if updated:
+                # Telegram's deletion window is short. Queue reviewed screenshots immediately.
+                connection.execute(
+                    "UPDATE telegram_messages SET cleanup_due_at = 0 "
+                    "WHERE booking_id = ? AND kind = ? AND deleted_at IS NULL",
+                    (booking_id, "proof_" + stage),
+                )
             if updated and not accepted:
                 _expire_holds(connection)
             return updated

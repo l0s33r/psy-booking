@@ -136,9 +136,11 @@ def test_deep_link_with_consent_goes_straight_to_confirm(path):
 def test_deep_link_without_consent_resumes_after_consent(path):
     reply = channel_flow.handle(path, "vk", "42", "Тест", _deep_payload(DATE, "11:00"))[0]
     assert "Согласие" in reply[0]
-    assert "consent|yes" in _buttons(reply)
-
-    after = channel_flow.handle(path, "vk", "42", "Тест", "consent|yes")[0]
+    consent = _buttons(reply)[0]
+    assert consent == "consent|yes|" + _deep_payload(DATE, "11:00").split()[1]
+    assert db.get_channel_user(path, "vk", "42") is None
+    assert db.get_meta(path, "channel_pending:vk:42") is None
+    after = channel_flow.handle(path, "vk", "42", "Тест", consent)[0]
     assert f"confirm|{DATE}|11:00" in _buttons(after)
 
 

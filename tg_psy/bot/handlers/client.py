@@ -4,6 +4,7 @@ import asyncio
 import html
 import logging
 from datetime import datetime
+from urllib.parse import urlencode
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandStart
@@ -22,11 +23,14 @@ from bot.handlers import safe_send, safe_send_many, user_link
 from bot.slots import format_date_label, get_free_slots, is_slot_free, upcoming_dates
 
 router = Router(name="client")
+# Keep booking, payment and personal data in a private chat.
+router.message.filter(F.chat.type == "private")
+router.callback_query.filter(F.message.chat.type == "private")
 
 WELCOME_TEXT = (
-    "👋 Здравствуйте! Это бот записи к психологу.\n\n"
-    "Здесь вы можете выбрать удобное время и записаться на консультацию.\n"
-    "Нажмите «Записаться», чтобы увидеть свободные слоты."
+    "👋 Здравствуйте! Здесь можно записаться к психологу Юлии Турбасовой.\n\n"
+    "Консультации проходят онлайн для взрослых. Время московское.\n"
+    "Документы на русском и английском — /documents. Поделиться открыткой — /share."
 )
 
 
@@ -35,16 +39,17 @@ def welcome_keyboard() -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.button(text="🌐 Сайт", url="https://juliaturbasova.ru")
     builder.button(text="👤 Личный профиль", url="https://t.me/psycho_julia")
-    builder.adjust(2)
+    builder.button(text="Документы · RU / EN", callback_data="library")
+    builder.adjust(2, 1)
     return builder.as_markup()
 
 CONSENT_TEXT = (
     "🔐 <b>Согласие на обработку персональных данных</b>\n\n"
     "Скриншот оплаты передаётся администратору в Telegram для проверки. "
     "В VK и MAX сумма также распознаётся автоматически, а хеш помогает выявить повторы.\n\n"
-    "Для записи нужно ваше согласие. Что обрабатывается: имя, фамилия "
-    "(если укажете), телефон и/или ссылку на соцсеть, дата и время "
-    "консультации, язык, а также ваш Telegram ID и имя профиля.\n\n"
+    "Не включайте в скриншот лишние банковские данные.\n\n"
+    "Для записи обрабатываем Telegram ID и имя профиля, дату и время встречи, "
+    "историю записей, язык, ссылку на видеовстречу, версию и время согласия.\n\n"
     "Зачем: чтобы забронировать время, подтвердить запись, провести "
     "консультацию и подтвердить факт согласия по закону.\n\n"
     "Срок: до 30 дней после даты консультации, затем данные обезличиваются. "
@@ -73,6 +78,8 @@ HELP_TEXT = (
     "«Мои записи» — посмотреть все записи и отменить активную.\n"
     "«Приватность» — политика обработки данных и ваши права.\n"
     "«Удалить данные» — удалить свои данные и профиль из бота.\n\n"
+    "/documents — все документы и образование (RU / EN).\n"
+    "/share — отправить близкому открытку.\n"
     "Если у вас есть вопросы, свяжитесь с психологом."
 )
 
@@ -157,11 +164,7 @@ def _dates_with_free_slots(fmt=None) -> list[tuple[str, str]]:
 
 
 def _clear_pending_reschedule(tg_id: int) -> None:
-    db.set_meta(
-        DB_PATH,
-        channel_flow.reschedule_key("telegram", str(tg_id)),
-        "",
-    )
+    db.clear_pending(DB_PATH, "telegram", str(tg_id))
 
 
 def _bookings_view(tg_id: int) -> tuple[str, InlineKeyboardMarkup]:
@@ -202,8 +205,7 @@ def _parse_start_payload(text: str | None) -> tuple[str, str, str | None] | None
 @router.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext) -> None:
     await state.clear()
-    if message.from_user is not None:
-        db.upsert_user(DB_PATH, message.from_user.id, message.from_user.full_name)
+    if message.from_user is not None and _has_consent(message.from_user.id):
         _clear_pending_reschedule(message.from_user.id)
 
     preset = _parse_start_payload(message.text)
@@ -232,6 +234,60 @@ async def cmd_start(message: Message, state: FSMContext) -> None:
 
     await message.answer(WELCOME_TEXT, reply_markup=keyboards.main_menu_keyboard())
     await _require_consent_message(message)
+
+
+DOCUMENTS = {
+    "terms": ("Условия записи", "Booking terms"),
+    "privacy": ("Политика обработки данных", "Privacy policy"),
+    "consent": ("Согласие на обработку данных", "Consent to data processing"),
+    "cookies": ("Cookie и аналитика", "Cookies and analytics"),
+}
+
+
+def document_menu() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    for slug, (ru, en) in DOCUMENTS.items():
+        for lang, label in (("ru", ru), ("en", en)):
+            builder.button(text=label, url=f"https://juliaturbasova.ru/docs/{slug}.html?lang={lang}")
+    builder.button(text="Образование", url="https://juliaturbasova.ru/?lang=ru#education")
+    builder.button(text="Education", url="https://juliaturbasova.ru/en/#education")
+    builder.adjust(2)
+    return builder.as_markup()
+
+
+@router.message(Command("documents"))
+@router.message(F.text == "📄 Документы")
+async def documents(message: Message) -> None:
+    await message.answer(
+        "Документы Юлии Турбасовой · Documents\n"
+        "Откройте нужный документ, чтобы прочитать его или сохранить в PDF.\n"
+        "Open any document to read, print or save it as a PDF.",
+        reply_markup=document_menu(),
+    )
+
+
+@router.callback_query(F.data == "library")
+async def open_documents(callback: CallbackQuery) -> None:
+    await callback.answer()
+    if isinstance(callback.message, Message):
+        await documents(callback.message)
+
+
+@router.message(Command("share"))
+@router.message(F.text == "🌼 Открытки")
+async def share_card(message: Message) -> None:
+    builder = InlineKeyboardBuilder()
+    for key, title in (("here", "Я рядом"), ("kind", "Можно быть к себе добрее"), ("rest", "Время выдохнуть")):
+        link = f"https://juliaturbasova.ru/?gift={key}#share"
+        query = urlencode({"url": link, "text": title})
+        builder.button(text=title, url="https://t.me/share/url?" + query)
+    builder.button(text="Посмотреть открытки", url="https://juliaturbasova.ru/#share")
+    builder.adjust(1)
+    await message.answer(
+        "Выберите открытку, а затем получателя в Telegram. "
+        "В ссылке нет вашего имени, данных о записи или оплате.",
+        reply_markup=builder.as_markup(),
+    )
 
 
 @router.message(Command("help"))
@@ -409,10 +465,10 @@ def _unpaid_notice(booking):
 @router.message(F.text == "Записаться")
 async def start_booking(message: Message, state: FSMContext) -> None:
     await state.clear()
-    if message.from_user is not None:
-        _clear_pending_reschedule(message.from_user.id)
     if not await _require_consent_message(message):
         return
+    if message.from_user is not None:
+        _clear_pending_reschedule(message.from_user.id)
     
     # Check if user has any unpaid/pending bookings
     if message.from_user is not None:
@@ -659,7 +715,8 @@ async def confirm_booking(callback: CallbackQuery, bot: Bot) -> None:
     if not await _require_consent_callback(callback):
         return
     parts = callback.data.split("|") if callback.data else []
-    if len(parts) not in (3, 4) or not _is_valid_date(parts[1]):
+    if (len(parts) not in (3, 4) or not _is_valid_date(parts[1])
+            or (len(parts) == 4 and parts[3] not in channel_flow.FORMAT_CODES)):
         await callback.answer("Некорректные данные", show_alert=True)
         return
 
@@ -811,7 +868,7 @@ async def confirm_reschedule(callback: CallbackQuery, bot: Bot) -> None:
     old_id = int(pending)
     old = db.get_booking(DB_PATH, old_id)
     new_id = db.reschedule_booking(DB_PATH, old_id, "telegram", str(user.id), date, time, require_window=True)
-    db.set_meta(DB_PATH, channel_flow.reschedule_key("telegram", str(user.id)), "")
+    _clear_pending_reschedule(user.id)
     if new_id is None or old is None:
         if db.hold_limit_reached(DB_PATH, "telegram", user.id):
             await callback.answer(db.LIMIT_NOTICE, show_alert=True)
@@ -998,8 +1055,6 @@ async def payment_photo(message: Message, bot: Bot) -> None:
     if message.from_user is None or not message.photo:
         return
     user = message.from_user
-    db.upsert_user(DB_PATH, user.id, user.full_name)
-
     if not await _require_consent_message(message):
         await message.answer("После согласия пришлите скриншот ещё раз.")
         return
@@ -1028,7 +1083,7 @@ async def payment_photo(message: Message, bot: Bot) -> None:
     delivered = False
     for admin_id in ADMIN_IDS:
         try:
-            await bot.send_photo(
+            sent = await bot.send_photo(
                 admin_id,
                 message.photo[-1].file_id,
                 caption=caption,
@@ -1038,6 +1093,7 @@ async def payment_photo(message: Message, bot: Bot) -> None:
                 ),
             )
             delivered = True
+            db.record_telegram_message(DB_PATH, booking["id"], admin_id, sent.message_id, "proof_" + stage)
         except Exception as exc:  # noqa: BLE001
             logging.getLogger(__name__).warning(
                 "payment photo to admin failed: %s", exc.__class__.__name__

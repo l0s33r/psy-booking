@@ -12,13 +12,15 @@ on the booking row (payment_state).
 from __future__ import annotations
 
 import hashlib
-import io
 import os
 import re
 import subprocess
 import sys
 import tempfile
 from typing import Any
+from urllib.parse import urlsplit
+
+import aiohttp
 
 from bot import config, db
 
@@ -57,6 +59,38 @@ def final_instructions(fmt: str | None) -> str:
     )
 
 
+MAX_PROOF_BYTES = 10 * 1024 * 1024
+MEDIA_DOMAINS = (
+    "vk.com", "vk.ru", "vk.me", "vk-cdn.net", "vkuserphoto.ru", "vkuserphoto.com",
+    "userapi.com", "vkuser.net", "vkuser.ru", "vkuseraudio.net", "vk-cdn.ru",
+    "max.ru", "mycdn.me", "okcdn.ru", "ok.ru", "oneme.ru", "mail.ru",
+)
+
+
+async def download_proof(session, url: str) -> bytes:
+    """Only retrieve bounded media from a messenger CDN. Never follow redirects."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if (parts.scheme != "https" or parts.port not in (None, 443) or parts.username is not None
+            or not re.fullmatch(r"[a-z0-9.-]+", host)
+            or not any(host == d or host.endswith("." + d) for d in MEDIA_DOMAINS)):
+        return b""
+    async with session.get(url, allow_redirects=False, timeout=aiohttp.ClientTimeout(total=15),
+                           auto_decompress=False) as response:
+        if response.status != 200 or (response.content_length or 0) > MAX_PROOF_BYTES:
+            return b""
+        data = bytearray()
+        async for chunk in response.content.iter_chunked(65536):
+            if len(data) + len(chunk) > MAX_PROOF_BYTES:
+                return b""
+            data.extend(chunk)
+        if data.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")) or (
+            data.startswith(b"RIFF") and data[8:12] == b"WEBP"
+        ):
+            return bytes(data)
+    return b""
+
+
 _OCR_SCRIPT = """
 import sys
 
@@ -72,7 +106,7 @@ if img is None:
 h, w = img.shape[:2]
 scale = min(1.0, 1600 / max(h, w))
 if scale < 1.0:
-    img = cv2.resize(img, (int(w * scale), int(h * scale)))
+    img = cv2.resize(img, (max(1, int(w * scale)), max(1, int(h * scale))))
 from rapidocr_onnxruntime import RapidOCR
 
 result, _elapsed = RapidOCR()(img)
@@ -84,30 +118,21 @@ if result:
 def ocr_extract(image_bytes: bytes) -> str | None:
     """Best-effort OCR of a payment screenshot; ``None`` when unavailable.
 
-    Tries tesseract (needs the system binary + pytesseract/PIL), then
-    RapidOCR in a SUBPROCESS (30 s timeout, single-threaded BLAS, image
-    downscaled to 1600 px): OCR libraries can abort the whole process on
-    memory pressure (observed OpenBLAS OOM on a phone screenshot), and the
-    bot must survive that. When OCR is unavailable the administrator
-    decides by looking at the forwarded image itself.
+    Run decoding and OCR in a bounded child process. The administrator can
+    still verify the original if recognition times out or is unavailable.
     """
-    try:
-        import pytesseract  # type: ignore[import-not-found]
-        from PIL import Image  # type: ignore[import-not-found]
-
-        text = pytesseract.image_to_string(Image.open(io.BytesIO(image_bytes)))
-        text = (text or "").strip()
-        if text:
-            return text
-    except Exception:  # noqa: BLE001 - fall through to RapidOCR
-        pass
+    if not image_bytes or len(image_bytes) > MAX_PROOF_BYTES:
+        return None
     tmp_path = None
     try:
         with tempfile.NamedTemporaryFile(suffix=".img", delete=False) as tmp:
             tmp.write(image_bytes)
             tmp_path = tmp.name
         env = dict(
-            os.environ,
+            {key: os.environ[key] for key in ("PATH", "HOME", "LANG", "LD_LIBRARY_PATH") if key in os.environ},
+            OPENCV_IO_MAX_IMAGE_PIXELS="16000000",
+            OPENCV_IO_MAX_IMAGE_WIDTH="8192",
+            OPENCV_IO_MAX_IMAGE_HEIGHT="8192",
             OMP_NUM_THREADS="1",
             OPENBLAS_NUM_THREADS="1",
             MKL_NUM_THREADS="1",
@@ -219,13 +244,17 @@ async def forward_proof(channel, result, image_bytes):
             delivered = False
             for admin in config.ADMIN_IDS:
                 try:
-                    await bot.send_photo(
+                    sent = await bot.send_photo(
                         admin, BufferedInputFile(image_bytes, filename="payment.jpg"),
                         caption=f"{channel.upper()} · Запись №{booking_id} · {result['amount']} ₽ · "
                                 + ("Предоплата" if stage == "prepay" else "Остаток"),
                         reply_markup=payment_review_keyboard(booking_id, stage),
                     )
                     delivered = True
+                    if getattr(sent, "message_id", None):
+                        db.record_telegram_message(
+                            config.DB_PATH, booking_id, admin, sent.message_id, "proof_" + stage
+                        )
                 except Exception:
                     continue
             if delivered:

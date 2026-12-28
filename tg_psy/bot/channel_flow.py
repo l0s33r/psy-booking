@@ -9,6 +9,7 @@ schedule rules, consent gate and reservation logic are identical everywhere.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from bot import config, db, payment
@@ -89,25 +90,15 @@ FORMAT_CODES = frozenset(FORMAT_LABELS)
 def parse_start_payload(text: str | None) -> tuple[str, str, str | None] | None:
     """Parse a website deep-link payload ``book_YYYYMMDD_HHMM[_<format>]``."""
     raw = (text or "").strip()
-    if not raw.startswith("/start"):
+    match = re.fullmatch(r"/start\s+book_([0-9]{4})([0-9]{2})([0-9]{2})_([01][0-9]|2[0-3])([0-5][0-9])(?:_([a-z]+))?", raw)
+    if not match:
         return None
-    parts = raw.split(maxsplit=1)
-    if len(parts) != 2:
-        return None
-    payload = parts[1].strip()
-    if not payload.startswith("book_"):
-        return None
-    stamp = payload[5:]
-    if len(stamp) < 13 or stamp[8] != "_":
-        return None
-    date = f"{stamp[0:4]}-{stamp[4:6]}-{stamp[6:8]}"
-    time = f"{stamp[9:11]}:{stamp[11:13]}"
+    year, month, day, hour, minute, code = match.groups()
+    date = f"{year}-{month}-{day}"
     if not _valid_date(date):
         return None
-    fmt = None
-    suffix = stamp[13:]
-    if suffix.startswith("_") and suffix[1:] in FORMAT_CODES:
-        fmt = suffix[1:]
+    time = f"{hour}:{minute}"
+    fmt = code if code in FORMAT_CODES else None
     return date, time, fmt
 
 
@@ -125,7 +116,7 @@ def pending_format(path, channel, user_id):
 
 
 def _clear_pending_reschedule(path: str, channel: str, user_id: str) -> None:
-    db.set_meta(path, reschedule_key(channel, user_id), "")
+    db.clear_pending(path, channel, user_id)
 
 
 def _has_date_buttons(rows: list[list[Button]] | None) -> bool:
@@ -134,10 +125,6 @@ def _has_date_buttons(rows: list[list[Button]] | None) -> bool:
         for row in (rows or [])
         for button in row
     )
-
-
-def _pending_key(channel: str, user_id: str) -> str:
-    return f"channel_pending:{(channel or '').lower()}:{user_id}"
 
 
 def handle(
@@ -150,19 +137,17 @@ def handle(
     """Run one step of the conversation and return the replies to send."""
     action = (action or "").strip()
     lower = action.lower()
-    db.upsert_channel_user(path, channel, user_id, name)
+    if db.has_channel_consent(path, channel, user_id, config.CONSENT_VERSION):
+        db.upsert_channel_user(path, channel, user_id, name)
 
     preset = parse_start_payload(action)
     if preset:
         _clear_pending_reschedule(path, channel, user_id)
         preset_date, preset_time, preset_fmt = preset
         if not db.has_channel_consent(path, channel, user_id, config.CONSENT_VERSION):
-            db.set_meta(
-                path,
-                _pending_key(channel, user_id),
-                f"{preset_date}|{preset_time}|{preset_fmt or ''}",
-            )
-            return [(CONSENT_TEXT, CONSENT_BUTTONS)]
+            # Carry the slot in the button instead of persisting a pre-consent profile.
+            payload = "consent|yes|" + action.split(maxsplit=1)[1]
+            return [(CONSENT_TEXT, [[dict(CONSENT_BUTTONS[0][0], payload=payload)], CONSENT_BUTTONS[1]])]
         return [_confirm_reply(path, preset_date, preset_time, fmt=preset_fmt)]
 
     if lower in {"start", "/start", "menu", "/menu", "help", "/help"}:
@@ -196,19 +181,19 @@ def handle(
         )]
 
     if lower.startswith("consent|"):
-        verdict = lower.split("|", 1)[1]
+        _, verdict, *rest = lower.split("|", 2)
         if verdict == "yes":
             db.set_channel_consent(path, channel, user_id, config.CONSENT_VERSION)
-            pending = db.get_meta(path, _pending_key(channel, user_id))
-            if pending and "|" in pending:
-                db.set_meta(path, _pending_key(channel, user_id), "")
-                pending_parts = pending.split("|")
-                pending_fmt = pending_parts[2] if len(pending_parts) > 2 and pending_parts[2] in FORMAT_CODES else None
-                return [_confirm_reply(path, pending_parts[0], pending_parts[1], fmt=pending_fmt)]
+            db.upsert_channel_user(path, channel, user_id, name)
+            db.clear_pending(path, channel, user_id)
+            preset = parse_start_payload("/start " + rest[0]) if rest else None
+            if preset:
+                return [_confirm_reply(path, preset[0], preset[1], fmt=preset[2])]
             dates = _dates_buttons(path)
             if not _has_date_buttons(dates):
                 return [("✅ Спасибо, согласие сохранено.\n\n😔 Свободных слотов пока нет. Попробуйте зайти позже.", MENU_BUTTONS)]
             return [("✅ Спасибо, согласие сохранено.\n\nВыберите дату консультации:", dates)]
+        db.clear_pending(path, channel, user_id)
         return [(DECLINE_TEXT, MENU_BUTTONS)]
 
     # ---- everything below needs a current consent -------------------------
@@ -568,7 +553,7 @@ def _do_reschedule(path: str, channel: str, user_id: str, date: str, time: str) 
     booking_id = int(pending)
     old = db.get_booking_full(path, booking_id)
     new_id = db.reschedule_booking(path, booking_id, channel, user_id, date, time, require_window=True)
-    db.set_meta(path, reschedule_key(channel, user_id), "")
+    db.clear_pending(path, channel, user_id)
     if new_id is None or old is None:
         if db.hold_limit_reached(path, channel, user_id):
             return (db.LIMIT_NOTICE, MENU_BUTTONS)

@@ -34,8 +34,8 @@ class IsAdmin(BaseFilter):
         return event.from_user is not None and event.from_user.id in ADMIN_IDS
 
 
-router.message.filter(IsAdmin())
-router.callback_query.filter(IsAdmin())
+router.message.filter(F.chat.type == "private", IsAdmin())
+router.callback_query.filter(F.message.chat.type == "private", IsAdmin())
 
 
 class AdminStates(StatesGroup):

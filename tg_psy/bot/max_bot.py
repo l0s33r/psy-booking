@@ -155,13 +155,11 @@ async def _handle_payment_photo(
         return
     image_bytes = b""
     try:
-        async with session.get(url) as response:
-            if response.status == 200:
-                image_bytes = await response.read()
+        image_bytes = await payment.download_proof(session, url)
     except Exception as exc:  # noqa: BLE001
         logger.warning("MAX payment photo download failed: %s", exc.__class__.__name__)
     if not image_bytes:
-        text = "Не удалось загрузить скриншот. Пришлите скриншот оплаты ещё раз."
+        text = "Не удалось загрузить скриншот. Отправьте фото до 10 МБ ещё раз или напишите администратору."
     else:
         result = await asyncio.to_thread(
             payment.submit_payment_proof,

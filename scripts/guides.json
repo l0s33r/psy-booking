@@ -1,0 +1,32 @@
+{
+  "anxiety": {
+    "ru": ["Тревога", "Трудно остановить поток мыслей, даже когда день уже закончился.", "Как говорить с психологом о тревоге",
+      ["Когда мысли ходят по кругу", "После обычного разговора вы снова прокручиваете каждую фразу. Не обиделся ли собеседник? Стоило ли ответить иначе? Попытка найти точный ответ на время успокаивает, но следом появляется новое «а вдруг». На консультации можно начать именно с такого небольшого эпизода."],
+      ["Что можно заметить до встречи", "Попробуйте записать три строки. В первой — что произошло, как это увидела бы камера. Во второй — что вы об этом подумали. В третьей — что захотелось сделать. Например, «мне не ответили два часа», «я что-то испортила», «хочется отправить ещё пять сообщений». Различать событие и его толкование бывает полезно уже само по себе."],
+      ["Как мы будем работать", "Посмотрим, что запускает тревогу и как вы с ней справляетесь. Вместе подберём небольшой эксперимент, например дать себе несколько минут перед повторной проверкой телефона. Вы решаете, подходит ли вам такой шаг. Если тревога сильно мешает спать или работать, стоит обсудить состояние и с врачом."]],
+    "en": ["Anxiety", "Your day is over, but your thoughts are still racing.", "Talking to a psychologist about anxiety",
+      ["Replaying a conversation", "After an ordinary conversation you go over every sentence. Did I upset them? Should I have said something else? Finding an answer brings a little relief until the next ‘what if’. One moment like this is enough to start a session."],
+      ["What you can notice", "Try writing three lines. First, what a camera would have recorded. Second, what you thought it meant. Third, what you felt like doing. For example, ‘I haven’t had a reply for two hours’, ‘I’ve messed up’, ‘I want to send five more messages’. Separating events from interpretations can be useful in itself."],
+      ["Working together", "We’ll explore what sets off your anxiety and how you respond. We might try a small experiment, such as waiting a few minutes before checking your phone again. You decide what feels manageable. If anxiety seriously disrupts sleep or work, consider speaking with a doctor too."]]
+  },
+  "relationships": {
+    "ru": ["Отношения", "Хочется близости, но говорить о своих потребностях и границах непросто.", "Личные границы и отношения с близкими",
+      ["Когда «да» означает «нет»", "Вы соглашаетесь помочь в выходной и только вечером понимаете, что злитесь. За привычным согласием может стоять страх разочаровать близкого человека. Начать разговор об этом можно на индивидуальной консультации, без участия партнёра или семьи."],
+      ["Сначала пауза", "Если обстановка безопасна, попробуйте не отвечать на просьбу сразу. «Я посмотрю свои планы и вернусь с ответом вечером» оставляет время заметить, чего хотите вы. Потом можно предложить конкретный вариант помощи или отказаться."],
+      ["Как проходит консультация", "Разберём один разговор и найдём момент, когда вы перестали слышать себя. Можно попробовать вслух разные фразы и выбрать ту, которая звучит естественно. Если вы боитесь насилия, в приоритете безопасность и обращение за специализированной помощью, а не тренировка разговора."]],
+    "en": ["Relationships", "You want to feel close, but talking about needs and boundaries is hard.", "Personal boundaries in close relationships",
+      ["When yes means no", "You agree to help on your day off and later realise you’re angry. You might worry about disappointing someone you love. You can bring this to an individual session without a partner or family member present."],
+      ["A moment before you answer", "If it feels safe, try taking a little time before agreeing. ‘I’ll check my plans and get back to you tonight’ gives you room to notice what you want. Then you can offer a specific kind of help or decline."],
+      ["In a session", "We can revisit one conversation and look for the moment you stopped listening to yourself. You can try different phrases aloud and choose one that feels natural. If you fear violence, prioritise safety and specialist support over practising a conversation."]]
+  },
+  "burnout": {
+    "ru": ["Выгорание", "Даже после выходных мало сил, а привычные дела всё чаще раздражают.", "Эмоциональное выгорание и усталость",
+      ["Почему не всегда помогает выходной", "Рабочий день закончился, но в голове всё ещё живёт список задач. В субботу вы догоняете домашние дела, а в воскресенье уже готовитесь к понедельнику. Бывает трудно понять, в какой момент у вас вообще появляется время на восстановление."],
+      ["Карта нагрузки", "Возьмите один обычный день. Отметьте, какие задачи забрали больше всего сил, где пришлось переключаться между делами и когда можно было сделать паузу. Выберите одно дело, которое получится отложить или разделить с кем-то. Если такого дела нет, это тоже важное наблюдение."],
+      ["О чём поговорим", "Обсудим, что зависит от условий работы, а что связано с ожиданиями от себя. Поищем доступные способы вернуть в расписание отдых и поддержку. У длительной усталости бывают разные причины. Если она сохраняется или усиливается, обратитесь к врачу."]],
+    "en": ["Burnout", "Weekends don’t restore your energy and everyday tasks feel irritating.", "Emotional burnout and exhaustion",
+      ["When a weekend isn’t enough", "The working day ends, but the to-do list stays with you. Saturday goes on chores and Sunday on preparing for Monday. It can be hard to see when you actually have time to recover."],
+      ["Map your demands", "Think through one ordinary day. Note the most draining tasks, moments when you had to switch your attention, and any space for a break. Choose one task you could delay or share. If there isn’t one, that’s worth noticing too."],
+      ["What we can discuss", "We can explore what comes from your working conditions and what comes from expectations you set yourself. We’ll look for realistic ways to make room for rest and support. Persistent fatigue has many possible causes. If it continues or gets worse, speak to a doctor."]]
+  }
+}

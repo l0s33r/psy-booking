@@ -1,0 +1,101 @@
+"""Exercise canonical pages, private referral links, document navigation and CSP."""
+import json
+import os
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = os.getenv("BASE_URL", "http://127.0.0.1:8765")
+ORIGIN = "https://juliaturbasova.ru"
+
+
+def get(path):
+    with urlopen(BASE + path, timeout=8) as result:
+        return result.read().decode("utf-8")
+
+
+def indexing():
+    urls = [node.text for node in ET.fromstring(get("/sitemap.xml")).iterfind(".//{*}loc")]
+    assert len(set(urls)) == len(urls) == 12
+    assert f"Sitemap: {ORIGIN}/sitemap.xml" in get("/robots.txt")
+    for url in urls:
+        assert url.startswith(ORIGIN + "/")
+        path = urlsplit(url).path
+        html = get(path)
+        assert f'rel="canonical" href="{url}"' in html, url
+        assert html.count("<h1") == 1 and 'name="description"' in html
+        if path.startswith("/docs/"):
+            assert 'data-l="en"' in html and 'data-l="ru"' in html
+            continue
+        lang = "en" if path.startswith("/en/") else "ru"
+        assert f'<html lang="{lang}">' in html
+        for locale in ("en", "ru", "x-default"):
+            assert re.search(f'hreflang="{locale}" href="([^"]+)"', html)[1] in urls
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)[1])
+        assert graph["@context"] == "https://schema.org"
+        assert graph["@graph"][0]["@type"] == "Person"
+
+
+def browser_checks(engine):
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch(executable_path=os.getenv("CHROMIUM") if engine == "chromium" else None)
+        page = browser.new_page(viewport={"width": 360, "height": 760}, locale="ru-RU", reduced_motion="reduce")
+        page.set_default_timeout(4500)
+        errors, analytics = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: errors.append(m.text) if "Content Security Policy" in m.text else None)
+        page.route("https://mc.yandex.ru/**", lambda route: (analytics.append(route.request.url), route.abort()))
+        # PHP's development server does not apply Apache headers.
+        csp = re.search(r'Content-Security-Policy "([^"]+)"', (Path(os.getenv("PUBLIC_ROOT", "site")) / ".htaccess").read_text())[1]
+
+        def restrict(route):
+            response = route.fetch()
+            route.fulfill(response=response, headers={**response.headers, "Content-Security-Policy": csp})
+
+        page.route(BASE + "/**", lambda route: restrict(route) if route.request.resource_type == "document" else route.continue_())
+        page.goto(BASE + "/en/?gift=rest#share")
+        expect(page.locator("#greeting")).to_have_text("Time for a pause")
+        page.locator("#cookieDecline").click()
+        page.locator("[data-gift=kind]").click()
+        page.locator("[data-lang=ru]").click()
+        expect(page.locator("#greeting")).to_have_text("Можно быть к себе добрее")
+        page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
+        page.locator("#copy").click()
+        expect(page.locator("#copyLink")).to_have_value(ORIGIN + "/?gift=kind#share")
+        page.locator(".nav-toggle").click()
+        page.locator(".nav .btn").click()
+        expect(page.locator("#booking")).to_be_in_viewport()
+        page.locator("#nextSlot").click()
+        page.locator("#sessionType").select_option("diag")
+        current = page.locator("#botTg").get_attribute("href")
+        page.locator("[data-lang=en]").click()
+        assert page.locator("#botTg").get_attribute("href") == current
+        expect(page.locator("#sessionType")).to_have_value("diag")
+        for slug in ("privacy", "terms", "consent", "cookies"):
+            page.goto(BASE + f"/docs/{slug}.html?lang=en")
+            expect(page.locator("html")).to_have_attribute("lang", "en")
+            expect(page.locator("#print")).to_be_visible()
+            expect(page.locator("div[data-l=en]")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), slug
+            page.locator("[data-lang=ru]").click()
+            expect(page.locator("div[data-l=ru]")).to_be_visible()
+            if slug != "cookies":
+                page.locator("summary").click()
+                expect(page.locator(".contents a").first).to_be_visible()
+                page.locator(".contents a").first.click()
+                expect(page.locator("div[data-l=ru] h2").first).to_be_in_viewport()
+        assert not errors, errors
+        assert not analytics, analytics
+        browser.close()
+
+
+if __name__ == "__main__":
+    indexing()
+    for engine in os.getenv("BROWSERS", "chromium").split(","):
+        browser_checks(engine)
+        print(engine, "OK")
+    print("Public pages, CSP, cards, languages and documents OK")

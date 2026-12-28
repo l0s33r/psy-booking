@@ -46,10 +46,12 @@ async def book(payload):
                    answer=AsyncMock(), edit_text=AsyncMock(), photo=[SimpleNamespace(file_id="proof")])
     bot = AsyncMock()
     bot.send_message.return_value.message_id = 42
+    bot.send_photo.return_value.message_id = 43
     await client.cmd_start(message, AsyncMock())
     callback = SimpleNamespace(data=first_action(message.answer), from_user=user,
                                message=message, answer=AsyncMock())
     assert callback.data.startswith("consent|yes|deep|")
+    assert db.get_user(config.DB_PATH, user.id) is None
     assert not db.get_user_bookings(config.DB_PATH, user.id)
     await client.consent_choice(callback)
     callback.data = first_action(message.edit_text)
@@ -71,6 +73,7 @@ async def book(payload):
     callback.message = None
     await admin.confirm_payment(callback, bot)
     assert db.payment_booking(config.DB_PATH, booking["id"])["payment_state"] == "awaiting_final"
+    assert any(row["message_id"] == 43 for row in db.notifications_due(config.DB_PATH, "2000-01-01", 1))
     bot.send_document.assert_awaited_once()
     assert b"BEGIN:VEVENT" in bot.send_document.await_args.args[1].data
     assert "вы записаны" in bot.send_document.await_args.kwargs["caption"]

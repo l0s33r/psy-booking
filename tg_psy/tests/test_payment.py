@@ -128,3 +128,39 @@ def test_ocr_extract_reads_amount_from_generated_receipt():
     text = payment.ocr_extract(buffer.getvalue())
     assert text
     assert payment.amount_found(text, 750) is True
+
+
+@pytest.mark.parametrize("url", [
+    "http://cdn.userapi.com/file", "https://media.invalid/file",
+    "https://cdn.userapi.com:8080/file", "https://name@cdn.userapi.com/file",
+])
+def test_proof_download_requires_a_trusted_media_origin(url):
+    import asyncio
+    assert asyncio.run(payment.download_proof(None, url)) == b""
+
+
+def test_proof_download_checks_type_and_stream_limit(monkeypatch):
+    import asyncio
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(payment, "MAX_PROOF_BYTES", 12)
+    chunks = [b"\xff\xd8\xff", b"data"]
+
+    async def stream(_):
+        for chunk in chunks:
+            yield chunk
+
+    @asynccontextmanager
+    async def get(url, **kwargs):
+        assert kwargs["allow_redirects"] is False
+        yield SimpleNamespace(status=200, content_length=None, content=SimpleNamespace(iter_chunked=stream))
+
+    def read():
+        return asyncio.run(payment.download_proof(SimpleNamespace(get=get), "https://cdn.userapi.com/image"))
+
+    assert read() == b"".join(chunks)
+    chunks.append(b"larger than the limit")
+    assert not read()
+    chunks[:] = [b"plain text"]
+    assert not read()

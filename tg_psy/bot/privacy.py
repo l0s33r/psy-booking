@@ -174,8 +174,10 @@ def purge_telegram_pii(
                     (f"Запись №{booking_id} · данные удалены", booking_id),
                 )
             for tg_id in delete_user_ids:
+                db._clear_pending(connection, "telegram", str(tg_id))
                 connection.execute("DELETE FROM users WHERE tg_id = ?", (tg_id,))
             for channel, user_id in delete_channel_users:
+                db._clear_pending(connection, channel, user_id)
                 connection.execute(
                     "DELETE FROM channel_users WHERE channel = ? AND user_id = ?",
                     (channel, user_id),

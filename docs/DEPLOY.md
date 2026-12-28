@@ -142,8 +142,9 @@ server {
     location / {
         try_files $uri $uri/ =404;
         add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self' https://mc.yandex.ru https://mc.yandex.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://mc.yandex.ru https://mc.yandex.com; connect-src 'self' https://mc.yandex.ru https://mc.yandex.com; frame-src https://mc.yandex.ru https://mc.yandex.com" always;
     }
 
     location ~* \.(webp|jpg|jpeg|png|svg|css|js)$ {
@@ -199,6 +200,13 @@ Expected: `db: true`, `bot.ok: true`, `outbox.pending: 0`, and status code `200`
 
 Uptime monitoring can use `?strict=1`: it returns `503` if the bot has not refreshed its
 heartbeat for more than 120 seconds or Telegram has been unavailable for over five minutes.
+
+### Search and sharing after release
+
+1. Fetch `/robots.txt`, `/sitemap.xml`, both homepages and a guide in each language over HTTPS. Verify a 200 response on the canonical host. Preserve the `/en/` directory and avoid rewriting missing pages to the homepage.
+2. Submit `https://juliaturbasova.ru/sitemap.xml` in the verified properties in Google Search Console and Yandex Webmaster. Use URL inspection to check the chosen canonical and the rendered Russian and English pages. Review indexing errors and queries after crawling.
+3. To measure opted-in referrals, configure JavaScript event goals named `card_open` and `card_booking_click` in the practice's Metrica counter. Do not include appointment, quiz or profile data in custom events.
+4. Check link cards and the `/documents` and `/share` bot commands from a private chat. Confirm the host sends the CSP and framing headers. If the host has an additional caching layer, invalidate HTML and the two Open Graph images.
 
 ## 7. Backups
 

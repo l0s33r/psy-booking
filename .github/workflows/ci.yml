@@ -63,6 +63,8 @@ jobs:
           cache: pip
           cache-dependency-path: tg_psy/requirements*.txt
       - run: python -m pip install -r tg_psy/requirements.txt -r tg_psy/requirements-browser.txt
-      - run: python -m playwright install --with-deps chromium
+      - run: python -m playwright install --with-deps chromium firefox webkit
       - run: bash scripts/build.sh
       - run: bash scripts/check.sh dist
+        env:
+          BROWSERS: chromium,firefox,webkit

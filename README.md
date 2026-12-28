@@ -37,7 +37,7 @@ VK receives events through Long Poll. For MAX, the [PHP handler](site/api/max_we
 
 ### Keeping a human in control
 
-The [payment module](tg_psy/bot/payment.py) uses RapidOCR to check the amount on a screenshot. The administrator sees the original image and manually confirms the prepayment. Clients can complete a booking even if recognition is unavailable.
+The [payment module](tg_psy/bot/payment.py) uses RapidOCR for VK and MAX to check the amount on a screenshot. The administrator sees the original image and manually confirms the prepayment. Clients can complete a booking even if recognition is unavailable.
 
 The [scheduler](tg_psy/bot/scheduler.py) sends a reminder one day before the appointment and creates a Yandex Telemost meeting 15 minutes before the consultation. In the event of a timeout, it is unknown whether the service successfully created the meeting. To prevent duplicates, the scheduler notifies the psychologist and leaves the decision to retry the meeting creation to them.
 
@@ -53,7 +53,7 @@ The next available time is visible immediately on the homepage. On the mobile ca
 
 ## Local development
 
-Use a Linux shell, Git, GNU tar, Python 3.12, PHP 8.2 with PDO SQLite, and Node.js 24 for syntax checks. The site runs directly from HTML, CSS and JavaScript. Run these commands from the repository root.
+Use a Linux shell, Git, GNU tar, Python 3.12, PHP 8.2 with PDO SQLite, and Node.js 24 for static page generation and syntax checks. The site runs directly from HTML, CSS and JavaScript. Run these commands from the repository root.
 
 ```bash
 python3.12 -m venv .venv
@@ -63,7 +63,19 @@ python -m playwright install --with-deps chromium
 python tests/fixture.py .
 ```
 
-Open [the English site](http://127.0.0.1:8765/?lang=en) or [the Russian site](http://127.0.0.1:8765/?lang=ru). The fixture creates an isolated temporary schedule and uses test links. Stop it with Ctrl+C before running the checks, or set `PORT` to use a different port. If Chromium is already installed, export `CHROMIUM` with its executable path instead of installing a browser.
+Open [the English site](http://127.0.0.1:8765/en/) or [the Russian site](http://127.0.0.1:8765/?lang=ru). The fixture creates an isolated temporary schedule and uses test links. Stop it with Ctrl+C before running the checks, or set `PORT` to use a different port. If Chromium is already installed, export `CHROMIUM` with its executable path instead of installing a browser.
+
+## Edit the bilingual site
+
+Edit [the landing page template](scripts/home.html), [English copy](scripts/en.json) and [short guides](scripts/guides.json). Run `node scripts/pages.mjs` from the repository root and include the generated HTML and sitemap in the same change. The generator uses only Node's standard library. The server serves the checked-in output directly. Lint fails if it differs from the source. Dynamic calendar messages live in `site/js/i18n.js`.
+
+The [Russian](https://juliaturbasova.ru/) and [English](https://juliaturbasova.ru/en/) homepages link to separate guides on anxiety, relationships and burnout. Each pair has canonical and reciprocal language links. The four bilingual legal documents retain their original URLs under `site/docs/`. The Telegram command `/documents` opens the document library and education links. The Telegram booking conversation is in Russian.
+
+### Sharing a card
+
+Visitors can [choose a card](https://juliaturbasova.ru/#share) or use `/share` in Telegram. A referral such as `/?gift=rest#share` opens a grounding, kindness or rest exercise. Only the card and language are encoded. The sender receives no booking reports. Prices are the same for everyone.
+
+![A shared support card](docs/screenshots/site-desktop.jpg)
 
 ## Build and verify a release
 
@@ -73,6 +85,8 @@ bash scripts/lint.sh
 bash scripts/build.sh dist
 bash scripts/check.sh dist
 ```
+
+For the same cross-browser check as CI, install the other two engines with `python -m playwright install --with-deps firefox webkit` and run `BROWSERS=chromium,firefox,webkit bash scripts/check.sh dist`. The full Telegram handoff runs in Chromium. All three engines cover public documents, sharing, consent controls and language changes.
 
 Choose a new output directory for each build. The builder copies the current contents of tracked runtime files into `site/`, `app/` and `tg_psy/`. Add new source files to Git before building. The checks run the PHP API and Chromium against the packaged application and a fresh database. They follow a selection through consent, booking, payment approval, calendar invitation, rescheduling and cancellation. Telegram transport is mocked.
 
@@ -96,4 +110,4 @@ The most important contract between the website and bots is a consistent answer 
 
 The code is released under the [MIT license](LICENSE). Website text, photographs, and branding materials belong to the copyright holder and are not covered by the code license.
 
-Manrope is served locally under the [SIL Open Font License](site/fonts/manrope-LICENSE.txt).
+[Manrope](site/fonts/manrope-LICENSE.txt) and [Shantell Sans](site/fonts/shantell-LICENSE.txt) are served locally under the SIL Open Font License.

@@ -16,6 +16,12 @@ The website and bot do not communicate over the network: both processes access t
 same database file. This deliberately favors simplicity — no separate backend
 service, queues, or API deployment.
 
+## Static pages, language and referrals
+
+The template and language resources in `scripts/` compile into two landing pages and six articles. Each has independent server-readable HTML. The language switch exchanges translated text nodes in place and keeps the selected appointment. The quiz runs in memory. Its answers never enter a URL or the schedule database.
+
+The three card links use a public topic key shared by all visitors. There is no referral table, contact upload or per-person tracking code. Yandex Metrica loads after opt-in only. The events `card_open` and `card_booking_click` indicate card visits and handoffs to Telegram. A click does not establish a confirmed consultation.
+
 ## Visitor opens the calendar
 
 1. `js/booking.js` requests `GET /api/availability.php`.
@@ -152,6 +158,12 @@ Existing data is not deleted, allowing bots to be upgraded safely on a live data
 | Database unavailable | API returns `503`; calendar disables slot selection and displays an error |
 | Two bot instances | The second exits: `bot.lock` is held with `flock` |
 | Stale API response | Discarded by `rev` and request sequence number |
+
+## Uploads and private chats
+
+The Telegram routers accept only private chats. A new Telegram profile is written after consent. All three channels can carry a pending website selection in a consent button. Clearing a pending selection deletes its metadata key, including on profile erasure.
+
+VK and MAX accept HTTPS media from the hosts listed in `bot/payment.py`. Redirects are disabled. A bounded reader checks the 10 MiB limit and image signature before processing. RapidOCR runs in a separate process with a timeout and pixel limits. Telegram uses native photo forwarding. On review, administrator copies are queued for deletion. Telegram delivery and deletion remain subject to platform restrictions.
 
 ## Responsibility boundaries
 

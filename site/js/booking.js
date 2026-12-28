@@ -72,7 +72,7 @@
 
   // ---------------------------------------------------------------- bot links
   function loadLinks() {
-    return fetch('api/links.php', { signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(CFG.timeoutMs) : undefined, cache: 'no-store', headers: { 'Accept': 'application/json' } })
+    return fetch('/api/links.php', { signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(CFG.timeoutMs) : undefined, cache: 'no-store', headers: { 'Accept': 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function (d) {
         var url = new URL(d.telegram);
@@ -112,7 +112,7 @@
     var seq = ++S.seq, ctl = window.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { if (ctl) ctl.abort(); }, CFG.timeoutMs);
     S.inflight++;
-    return fetch('api/availability.php', { cache: 'no-store', headers: { 'Accept': 'application/json' }, signal: ctl && ctl.signal })
+    return fetch('/api/availability.php', { cache: 'no-store', headers: { 'Accept': 'application/json' }, signal: ctl && ctl.signal })
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function (d) {
         if (!validSchedule(d)) throw new Error('bad payload');
@@ -167,6 +167,7 @@
   function render() {
     var st = staleness();
     if (st === 'hard' && el.nextSlot) el.nextSlot.hidden = true;
+    el.section.setAttribute('aria-busy', String(st === 'loading'));
     el.banner.hidden = st === 'ok';
     el.banner.className = 'banner' + (st === 'hard' ? ' banner-hard' : '');
     el.retry.hidden = st === 'ok' || st === 'loading';
@@ -304,7 +305,7 @@
   // ---------------------------------------------------------------- interaction
   function chooseSuggested(button) {
     var date = button.dataset.day;
-    if (!date || staleness() === 'hard') return;
+    if (!date || staleness() === 'hard') { render(); refreshNow('retry'); return; }
     S.view = { y: +date.slice(0, 4), m: +date.slice(5, 7) - 1, date: date };
     S.sel = { date: date, time: button.dataset.start };
     showNotice('');
@@ -332,12 +333,14 @@
   el.retry.addEventListener('click', function () { refreshNow('retry'); });
   el.cal.addEventListener('click', function (e) {
     var b = e.target.closest('button.day'); if (!b || b.disabled) return;
+    if (staleness() === 'hard') { render(); refreshNow('retry'); return; }
     if (S.view.date !== b.dataset.date) S.sel = null;
     S.view.date = b.dataset.date; showNotice(''); render(); refreshNow('select');
     if (el.slots.getBoundingClientRect().top > el.cal.getBoundingClientRect().bottom) ensureVisible(el.slotsTitle);
   });
   el.slots.addEventListener('click', function (e) {
     var b = e.target.closest('button.slot'); if (!b || b.disabled) return;
+    if (staleness() === 'hard') { render(); refreshNow('retry'); return; }
     S.sel = { date: b.dataset.date, time: b.dataset.time }; showNotice('');
     if (window.trackGoal) window.trackGoal('slot_selected');
     render();
@@ -359,7 +362,10 @@
   if (el.formatChip) el.formatChip.addEventListener('click', function () { S.format = null; el.type.value = ''; updateFormatChip(); applyFormat(); });
   if (el.tg) el.tg.addEventListener('click', function (event) {
     if (staleness() === 'hard') { event.preventDefault(); render(); refreshNow('retry'); return; }
-    if (window.trackGoal) window.trackGoal('bot_click'); });
+    if (window.trackGoal) {
+      window.trackGoal('bot_click');
+      if (document.body.classList.contains('invited')) window.trackGoal('card_booking_click');
+    } });
   if ('IntersectionObserver' in window) {
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
