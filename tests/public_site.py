@@ -75,10 +75,21 @@ def browser_checks(engine):
         assert shared == "https://t.me/juliaturbasovabot?start=card_kind"
         page.evaluate("""() => {
             Object.defineProperty(navigator, 'canShare', {value: ({files}) => !!files.length});
-            Object.defineProperty(navigator, 'share', {value: ({files}) => window.file = files[0]});
+            Object.defineProperty(navigator, 'share', {value: async ({files}) => {
+                const button = document.querySelector('#send');
+                const file = files?.[0];
+                button.dataset.shared = file?.name || 'missing';
+                button.dataset.type = file?.type || '';
+                button.dataset.bytes = String(file?.size || 0);
+            }});
         }""")
         page.locator("#send").click()
-        page.wait_for_function("window.file?.name === 'kind.jpg' && window.file.size > 10000")
+        # Playwright's string predicate uses dynamic evaluation on some browser
+        # versions. Keep the production CSP active and observe the mock via DOM.
+        send = page.locator("#send")
+        expect(send).to_have_attribute("data-shared", "kind.jpg")
+        expect(send).to_have_attribute("data-type", "image/jpeg")
+        assert int(send.get_attribute("data-bytes")) > 10000
         assert page.locator("#saveCard").get_attribute("href").endswith("/cards/kind.jpg")
         page.locator(".nav-toggle").click()
         page.locator(".nav .btn").click()
