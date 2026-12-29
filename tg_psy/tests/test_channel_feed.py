@@ -122,3 +122,18 @@ def test_real_preview_photo_with_one_unavailable_cdn(tmp_path, blocked):
     assert "incomplete" not in posts[0]
     assert requested == ["https://cdn4.cdn-telegram.org" + path] + (
         ["https://cdn4.telesco.pe" + path] if blocked == "cdn-telegram.org" else [])
+
+
+def test_server_outage_preserves_public_attachment(tmp_path):
+    import asyncio
+    from bot.channel_feed import cache_media
+
+    class Offline:
+        def get(self, url, allow_redirects):
+            raise asyncio.TimeoutError()
+
+    source = "https://cdn4.telesco.pe/file/sample.jpg"
+    posts = parse_preview(message(69, f"""<a class="tgme_widget_message_photo_wrap"
+        style="background-image:url('{source}')"></a>"""))
+    asyncio.run(cache_media(Offline(), tmp_path, posts))
+    assert posts[0]["media"] == [{"kind": "photo", "remote": source}]

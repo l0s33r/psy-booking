@@ -31,7 +31,9 @@ def seed(path):
         "updated": int(time.time()),
         "posts": [{"id": str(i), "date": "2026-03-01T10:00:00+00:00",
                    "incomplete": i == 12,
-                   "media": [{"kind": files[i][0], "file": files[i][1]}],
+                   "media": ([{"kind": "photo", "remote": "https://cdn4.telesco.pe/file/test.jpg"},
+                              {"kind": "photo", "remote": "https://cdn4.telesco.pe.evil/file/test.jpg"}]
+                             if i == 12 else []) + [{"kind": files[i][0], "file": files[i][1]}],
                    "text": "" if i != 12 else "Как понять, что пора отдохнуть?\n\n" + "Время для себя. " * 80 + "<script>"} for i in (12, 11, 10)]
     }))
     for offset in (1, 2, 4, 5, 6, 8):

@@ -13,7 +13,21 @@
     missing: ['Часть вложений доступна только в Telegram.', 'Some attachments are only available on Telegram.']
   };
   const translate = key => labels[key][document.documentElement.lang === 'en' ? 1 : 0];
-  const source = item => '/api/channel.php?file=' + encodeURIComponent(item.file);
+  function setSource(node, item) {
+    if (!item.remote) {
+      node.src = '/api/channel.php?file=' + encodeURIComponent(item.file);
+      return;
+    }
+    const match = /^(https:\/\/cdn[0-9]+)\.(?:telesco\.pe|cdn-telegram\.org)(\/file\/[a-zA-Z0-9_.~%+=/?&-]+)$/.exec(item.remote);
+    if (!match) return;
+    if (node.tagName === 'IMG') node.referrerPolicy = 'no-referrer';
+    node.addEventListener('error', event => {
+      if (!node.isConnected) return;
+      event.stopImmediatePropagation();
+      node.src = match[1] + '.telesco.pe' + match[2];
+    }, { capture: true, once: true });
+    node.src = match[1] + '.cdn-telegram.org' + match[2];
+  }
 
   function unavailable() {
     if (attachments.querySelector('.hint')) return;
@@ -47,7 +61,7 @@
         node.remove();
         unavailable();
       });
-      node.src = source(item);
+      setSource(node, item);
       attachments.append(node);
     }
     if (incomplete) unavailable();
@@ -101,7 +115,7 @@
       img.alt = '';
       img.loading = 'lazy';
       img.addEventListener('error', () => img.remove());
-      img.src = source(photo);
+      setSource(img, photo);
       button.append(img);
     }
     const playable = media.find(item => item.kind !== 'photo');

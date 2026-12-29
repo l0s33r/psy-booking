@@ -99,7 +99,7 @@ for (const lang of ['ru','en']) {
 <link rel="stylesheet" href="/css/style.css?v=media1">
 ${slug?'':'<link rel="preload" as="image" href="/images/name-'+lang+'.svg">'}
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':[person,...graph]}).replaceAll('<','\\u003c')}</script>
-${slug?'':['i18n','app','booking','channel'].map(file=>`<script defer src="/js/${file}.js?v=media1"></script>`).join('\n')}
+${slug?'':['i18n','app','booking','channel'].map(file=>`<script defer src="/js/${file}.js?v=media2"></script>`).join('\n')}
 </head><body>
 ${body}
 </body></html>\n`;

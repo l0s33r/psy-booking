@@ -28,7 +28,7 @@ The supervised `channel_feed` task reads only the fixed public Telegram preview 
 
 The worker accepts only HTTPS file URLs on known Telegram CDN hosts, checks file signatures and caches up to ten attachments per post (5 MiB per image, 24 MiB per recording, 80 MiB total). Files are renamed atomically before publication and unused files are removed after snapshot replacement. The browser receives local file identifiers. The PHP endpoint checks snapshot membership and serves single byte ranges for native playback without buffering the entire file. Private bot updates never enter this feed.
 
-A successful refresh replaces the SQLite `meta.public_channel_v1` snapshot. Failed or empty previews leave the previous snapshot in place. The read-only PHP endpoint stops serving snapshots after 24 hours, so edits or deletions can take up to a day to propagate during outages. The homepage requests this endpoint once near the section and renders text with DOM text nodes. The browser only visits Telegram when a visitor follows a link.
+A successful refresh replaces the SQLite `meta.public_channel_v1` snapshot. Failed or empty previews leave the previous snapshot in place. The read-only PHP endpoint stops serving snapshots after 24 hours, so edits or deletions can take up to a day to propagate during outages. The homepage requests this endpoint once near the section and renders text with DOM text nodes. If the server cannot reach either CDN, the browser can load public files directly from the same two Telegram domains. The API and client validate file URLs independently. No third-party scripts are loaded for the feed.
 
 ## Visitor opens the calendar
 

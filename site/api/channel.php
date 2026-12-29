@@ -57,9 +57,16 @@ try {
                 !is_string($post['text'] ?? null) || !is_string($post['date'] ?? null)) continue;
             $media = [];
             foreach (array_slice($post['media'] ?? [], 0, 10) as $item) {
+                $kind = $item['kind'] ?? '';
+                if (!in_array($kind, ['photo','voice','round','video'], true)) continue;
+                $remote = $item['remote'] ?? '';
+                if (preg_match('~^https://cdn[0-9]+\.(?:cdn-telegram\.org|telesco\.pe)/file/[a-zA-Z0-9_.%+=/?&\~-]{1,2048}$~D', $remote)) {
+                    $media[] = ['kind'=>$kind, 'remote'=>$remote];
+                    continue;
+                }
                 $file = $item['file'] ?? '';
                 if (!preg_match('/^[a-f0-9]{64}\.([a-z0-9]+)$/D', $file, $match) ||
-                    !isset(TYPES[$match[1]]) || !in_array($item['kind'] ?? '', ['photo','voice','round','video'], true)) continue;
+                    !isset(TYPES[$match[1]])) continue;
                 if (($_GET['file'] ?? null) === $file) stream_attachment($file);
                 $media[] = ['kind'=>$item['kind'], 'file'=>$file];
             }

@@ -159,7 +159,7 @@ async def fetch_attachment(session, folder, key, kind, url, limit):
         async with session.get(url, allow_redirects=False) as response:
             if response.status != 200:
                 response.raise_for_status()
-                raise ValueError("Unexpected attachment response")
+                raise aiohttp.ClientError("Unexpected attachment response")
             if (response.content_length or 0) > limit:
                 raise ValueError("Attachment too large")
             with tmp.open("wb") as out:
@@ -190,7 +190,10 @@ async def cache_media(session, folder, posts):
                 keep.add(path.name)
                 post["media"].append({"kind": kind, "file": path.name})
             except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError) as exc:
-                post["incomplete"] = True
+                if isinstance(exc, ValueError) or len(media_hosts(url)) < 2:
+                    post["incomplete"] = True
+                else:
+                    post["media"].append({"kind": kind, "remote": url})
                 logger.warning("Attachment unavailable for public post %s (%s, %s, status=%s)",
                                post["id"], kind, type(exc).__name__, getattr(exc, "status", None))
     return keep
