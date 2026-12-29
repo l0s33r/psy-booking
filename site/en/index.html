@@ -27,14 +27,13 @@
 <link rel="icon" href="/images/daisy.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 <link rel="preload" as="font" href="/fonts/manrope-latin.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/style.css?v=feed1">
+<link rel="stylesheet" href="/css/style.css?v=media1">
 <link rel="preload" as="image" href="/images/name-en.svg">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://juliaturbasova.ru/#person","name":"Julia Turbasova","alternateName":["Турбасова Юлия Игоревна","Julia Turbasova"],"url":"https://juliaturbasova.ru/","jobTitle":"Psychologist","image":"https://juliaturbasova.ru/images/julia-1.jpg","sameAs":["https://t.me/psycho_julia","https://vk.ru/club240296520","https://t.me/berezhny_dialog","https://www.avito.ru/user/74664c97c73a208ea9275a5a7291e1ad/profile?src=sharing"]},{"@type":"WebSite","url":"https://juliaturbasova.ru/","name":"Julia Turbasova","publisher":{"@id":"https://juliaturbasova.ru/#person"},"inLanguage":["ru","en"]},{"@type":"Service","name":"Online counselling","provider":{"@id":"https://juliaturbasova.ru/#person"},"offers":[{"@type":"Offer","name":"Diagnostic consultation","description":"Diagnostic consultation · 60 minutes","price":1000,"priceCurrency":"RUB","url":"https://juliaturbasova.ru/en/#pricing"},{"@type":"Offer","name":"Regular sessions","description":"Regular sessions · 60 minutes","price":1500,"priceCurrency":"RUB","url":"https://juliaturbasova.ru/en/#pricing"},{"@type":"Offer","name":"Extended session","description":"Extended session · 80 minutes","price":2000,"priceCurrency":"RUB","url":"https://juliaturbasova.ru/en/#pricing"}]},{"@type":"FAQPage","url":"https://juliaturbasova.ru/en/#faq","inLanguage":"en","mainEntity":[{"@type":"Question","name":"How do the consultations work?","acceptedAnswer":{"@type":"Answer","text":"Sessions take place online via Yandex Telemost. You’ll receive the link in the bot you used to book."}},{"@type":"Question","name":"How long is a session and what does it cost?","acceptedAnswer":{"@type":"Answer","text":"Diagnostic consultation — 60 minutes, 1000 RUB; regular session — 60 minutes, 1500 RUB; extended — 80 minutes, 2000 RUB."}},{"@type":"Question","name":"When do I pay?","acceptedAnswer":{"@type":"Answer","text":"Pay 50% and send a screenshot to the bot within 15 minutes or the slot will be released. Pay the balance after the session."}},{"@type":"Question","name":"Can I cancel or reschedule a consultation?","acceptedAnswer":{"@type":"Answer","text":"Yes. Cancellation or rescheduling is free if you let me know at least 24 hours before the start. Later changes are agreed individually."}},{"@type":"Question","name":"How soon will you reply?","acceptedAnswer":{"@type":"Answer","text":"I respond within a day"}},{"@type":"Question","name":"Is this emergency help?","acceptedAnswer":{"@type":"Answer","text":"No. Online consultations are not a substitute for emergency assistance. If you or someone near you is in danger, call your local emergency number (112 in Russia)."}}]}]}</script>
-<script defer src="/js/i18n.js?v=feed1"></script>
-<script defer src="/js/app.js?v=feed1"></script>
-<script defer src="/js/booking.js?v=feed1"></script>
-<script defer src="/js/quiz.js?v=feed1"></script>
-<script defer src="/js/channel.js?v=feed1"></script>
+<script defer src="/js/i18n.js?v=media1"></script>
+<script defer src="/js/app.js?v=media1"></script>
+<script defer src="/js/booking.js?v=media1"></script>
+<script defer src="/js/channel.js?v=media1"></script>
 </head><body>
 <a class="skip" href="#booking" data-swap="К записи">Skip to booking</a>
 <noscript><a class="no-js" href="/?lang=ru">RU</a></noscript>
@@ -220,17 +219,6 @@
     </div>
   </div>
 </section>
-<section id="quiz" class="sec sec-sage">
-  <div class="wrap narrow">
-    <h2 class="h2" data-reveal data-swap="С чего начать?">Where do I start?</h2>
-    <p class="sub" data-reveal data-swap="Четыре коротких вопроса — без диагнозов и ярлыков, просто чтобы понять, с чего начать.">Four short questions — no diagnoses or labels, just to see where to start.</p>
-    <div id="quizBox" class="quiz card" data-reveal>
-      <div class="quiz-progress" aria-hidden="true"><span id="quizBar"></span></div>
-      <div id="quizStep" aria-live="polite"></div>
-
-    </div>
-  </div>
-</section>
 <section id="faq" class="sec sec-cream">
   <div class="wrap narrow">
     <h2 class="h2" data-reveal data-swap="Частые вопросы">Frequently asked questions</h2>
@@ -289,7 +277,7 @@
         <time id="postDate"></time>
         <form method="dialog"><button autofocus data-swap="Закрыть ×">Close ×</button></form>
       </div>
-      <p lang="ru" dir="auto" tabindex="0"></p>
+      <div class="post-body" tabindex="0"><div id="attachments"></div><p lang="ru" dir="auto"></p></div>
       <a class="btn btn-primary arrow" target="_blank" rel="noopener noreferrer" data-swap="Оригинал в Telegram">View on Telegram</a>
     </dialog>
   </div>

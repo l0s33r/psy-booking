@@ -95,7 +95,9 @@ After editing `scripts/cards.json`, run `node scripts/pages.mjs` and `python scr
 
 The homepage links to Julia’s channel at `#channel`. The existing bot process needs outbound HTTPS access to `https://t.me/s/berezhny_dialog`. It reads the public preview on startup and every 30 minutes. No channel administrator rights or additional credentials are required.
 
-Check `GET /api/channel.php` after startup. A populated feed contains up to three recent text posts in Russian. An empty list means no fresh snapshot is available. Check the worker logs for `Public channel refresh failed` and verify that the public preview still contains readable posts. The subscription link works independently.
+Check `GET /api/channel.php` after startup. A populated feed contains up to three recent posts, including posts without captions. An empty list means no fresh snapshot is available. Check the worker logs for `Public channel refresh failed` and verify that the public preview still contains readable posts. The subscription link works independently.
+
+Allow HTTPS to the numbered Telegram CDN hosts under `cdn-telegram.org`, `telegram-cdn.org` and `telesco.pe`. The worker writes media to `channel-media/` next to the private database. PHP needs read access. Allow 160 MiB of disk space for the previous and incoming snapshots combined. The site can only play files exposed in the public preview and supported by the visitor’s browser. If a download fails, check for `Attachment unavailable` in the logs. The original post remains linked.
 
 ## Build and verify a release
 

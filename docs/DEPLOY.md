@@ -212,7 +212,7 @@ heartbeat for more than 120 seconds or Telegram has been unavailable for over fi
 
 1. Fetch `/robots.txt`, `/sitemap.xml`, both homepages and a guide in each language over HTTPS. Verify a 200 response on the canonical host. Preserve the `/en/` directory and avoid rewriting missing pages to the homepage.
 2. Submit `https://juliaturbasova.ru/sitemap.xml` in the verified properties in Google Search Console and Yandex Webmaster. Use URL inspection to check the chosen canonical and the rendered Russian and English pages. Review indexing errors and queries after crawling.
-3. To measure opted-in referrals, configure JavaScript event goals named `card_open` and `card_booking_click` in the practice's Metrica counter. Do not include appointment, quiz or profile data in custom events.
+3. To measure opted-in referrals, configure JavaScript event goals named `card_open` and `card_booking_click` in the practice's Metrica counter. Do not include appointment or profile data in custom events.
 4. Check link cards and the `/documents` and `/share` bot commands from a private chat. Confirm the host sends the CSP and framing headers. If the host has an additional caching layer, invalidate HTML and the two Open Graph images.
 
 ## 7. Backups

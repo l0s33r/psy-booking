@@ -23,10 +23,16 @@ def seed(path):
     db.init_db(path)
     for key, value in {"slot_minutes": 60, "days_ahead": 14, "min_lead_minutes": config.MIN_LEAD_MINUTES}.items():
         db.set_meta(path, key, value)
+    folder = Path(path).parent / "channel-media"
+    folder.mkdir()
+    files = {12: ("photo", "a"*64 + ".webp"), 11: ("voice", "b"*64 + ".mp3"), 10: ("round", "c"*64 + ".mp4")}
+    shutil.copyfile(BUILD / "site/images/julia-1-420.webp", folder / files[12][1])
     db.set_meta(path, "public_channel_v1", json.dumps({
         "updated": int(time.time()),
         "posts": [{"id": str(i), "date": "2026-03-01T10:00:00+00:00",
-                   "text": "Как понять, что пора отдохнуть?\n\n" + "Время для себя. " * 80 + "<script>"} for i in (12, 11, 10)]
+                   "incomplete": i == 12,
+                   "media": [{"kind": files[i][0], "file": files[i][1]}],
+                   "text": "" if i != 12 else "Как понять, что пора отдохнуть?\n\n" + "Время для себя. " * 80 + "<script>"} for i in (12, 11, 10)]
     }))
     for offset in (1, 2, 4, 5, 6, 8):
         day = (config.now_local().date() + timedelta(days=offset)).isoformat()

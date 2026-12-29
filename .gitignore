@@ -48,3 +48,4 @@ psy-backups/
 *.pid
 .deploy_rev
 .deploy.lock
+channel-media/

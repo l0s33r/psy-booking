@@ -61,6 +61,11 @@ def main() -> int:
         if not cond:
             failures.append(label)
 
+    photo = "/api/channel.php?file=" + "a"*64 + ".webp"
+    req = urllib.request.Request(BASE + photo, headers={"Range": "bytes=0-3"})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        check("media range", resp.status == 206 and resp.read() == b"RIFF")
+    check("private paths blocked", get("/api/channel.php?file=../schedule.db")[0] == 404)
     status, health = get("/api/health.php")
     check("health 200", status == 200, f"(got {status})")
     check("health db", health.get("db") is True)

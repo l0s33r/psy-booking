@@ -18,13 +18,15 @@ service, queues, or API deployment.
 
 ## Static pages, language and referrals
 
-The template and language resources in `scripts/` compile into two landing pages and six articles. Each has independent server-readable HTML. The language switch exchanges translated text nodes in place and keeps the selected appointment. The quiz runs in memory. Its answers never enter a URL or the schedule database.
+The template and language resources in `scripts/` compile into two landing pages and six articles. Each has independent server-readable HTML. The language switch exchanges translated text nodes in place and keeps the selected appointment.
 
 Three public topics each have a Russian and an English page with their own Open Graph image. The standalone pages load no analytics. Browser sharing sends an image where supported. Telegram sends the chosen photo via a fixed set of callbacks or start payloads. There is no referral table, contact upload or per-person tracking code. Yandex Metrica loads after opt-in only. The events `card_open` and `card_booking_click` cover legacy gift links and their booking handoffs to Telegram. A click does not establish a confirmed consultation.
 
 ## Public channel notes
 
-The supervised `channel_feed` task reads only the fixed public Telegram preview with a 12-second timeout, a 2 MiB response limit and redirects disabled. The parser depends on Telegram’s public HTML structure. It selects the three newest eligible post IDs, ignores forwarded posts and spoilers marked in the preview, and keeps only plain text, timestamp and ID. Media, link targets and formatting stay on Telegram. Private bot updates never enter this feed.
+The supervised `channel_feed` task reads only the fixed public Telegram preview with a 12-second timeout, a 2 MiB response limit and redirects disabled. The parser depends on Telegram’s public HTML structure. It selects the three newest eligible post IDs, ignores forwarded posts and spoilers marked in the preview, and extracts plain text, timestamp, ID and public photo, voice and video sources. Text links and formatting stay on Telegram.
+
+The worker accepts only HTTPS file URLs on known Telegram CDN hosts, checks file signatures and caches up to ten attachments per post (5 MiB per image, 24 MiB per recording, 80 MiB total). Files are renamed atomically before publication and unused files are removed after snapshot replacement. The browser receives local file identifiers. The PHP endpoint checks snapshot membership and serves single byte ranges for native playback without buffering the entire file. Private bot updates never enter this feed.
 
 A successful refresh replaces the SQLite `meta.public_channel_v1` snapshot. Failed or empty previews leave the previous snapshot in place. The read-only PHP endpoint stops serving snapshots after 24 hours, so edits or deletions can take up to a day to propagate during outages. The homepage requests this endpoint once near the section and renders text with DOM text nodes. The browser only visits Telegram when a visitor follows a link.
 
