@@ -1,5 +1,7 @@
 # Julia Turbasova · Consultation booking
 
+**English** · [Русский](README.ru.md)
+
 **Consultation booking system for a private practice** · [los33r](https://github.com/l0s33r)
 
 [Website](https://juliaturbasova.ru) · [Telegram bot](https://t.me/juliaturbasovabot) · [Architecture](docs/ARCHITECTURE.md) · [Tests](tg_psy/tests) · [CI](https://github.com/l0s33r/psy-booking/actions/workflows/ci.yml)
