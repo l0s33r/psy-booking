@@ -7,7 +7,6 @@ import re
 import time
 from datetime import datetime
 from html.parser import HTMLParser
-
 from pathlib import Path
 
 import aiohttp
@@ -130,6 +129,14 @@ def media_extension(kind, header):
     raise ValueError("Unsupported attachment")
 
 
+def media_hosts(url):
+    """Keep the Telegram shard and signed file path intact across equivalent CDN hosts."""
+    match = re.fullmatch(r"(https://cdn[0-9]+)\.(?:cdn-telegram\.org|telesco\.pe)(/file/[^#]+)", url)
+    if not match:
+        return (url,)
+    return tuple(match[1] + "." + domain + match[2] for domain in ("cdn-telegram.org", "telesco.pe"))
+
+
 async def download(session, folder, kind, url, budget):
     key = hashlib.sha256(url.encode()).hexdigest()
     for cached in folder.glob(key + ".*"):
@@ -138,11 +145,23 @@ async def download(session, folder, kind, url, budget):
     limit = min(budget, (5 if kind == "photo" else 24) * 1024 * 1024)
     if limit <= 0:
         raise ValueError("Cache full")
+    for candidate in media_hosts(url):
+        try:
+            return await fetch_attachment(session, folder, key, kind, candidate, limit)
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as exc:
+            last_error = exc
+    raise last_error
+
+
+async def fetch_attachment(session, folder, key, kind, url, limit):
     tmp = folder / (key + ".part")
     try:
         async with session.get(url, allow_redirects=False) as response:
-            if response.status != 200 or (response.content_length or 0) > limit:
-                raise ValueError("Attachment unavailable")
+            if response.status != 200:
+                response.raise_for_status()
+                raise ValueError("Unexpected attachment response")
+            if (response.content_length or 0) > limit:
+                raise ValueError("Attachment too large")
             with tmp.open("wb") as out:
                 async for chunk in response.content.iter_chunked(65536):
                     if out.tell() + len(chunk) > limit:
@@ -170,9 +189,10 @@ async def cache_media(session, folder, posts):
                 remaining -= size
                 keep.add(path.name)
                 post["media"].append({"kind": kind, "file": path.name})
-            except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError):
+            except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError) as exc:
                 post["incomplete"] = True
-                logger.warning("Attachment unavailable for public post %s", post["id"])
+                logger.warning("Attachment unavailable for public post %s (%s, %s, status=%s)",
+                               post["id"], kind, type(exc).__name__, getattr(exc, "status", None))
     return keep
 
 

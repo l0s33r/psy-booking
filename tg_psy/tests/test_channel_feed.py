@@ -81,3 +81,44 @@ def test_media_cache(tmp_path):
     assert post["incomplete"] and "sources" not in post
     assert keep == {post["media"][0]["file"]} == {p.name for p in tmp_path.iterdir()}
     assert (tmp_path / keep.pop()).read_bytes() == b"OggSvoice"
+
+
+@pytest.mark.parametrize("blocked", ["cdn-telegram.org", "telesco.pe"])
+def test_real_preview_photo_with_one_unavailable_cdn(tmp_path, blocked):
+    import asyncio
+    import aiohttp
+    from bot.channel_feed import cache_media
+
+    requested = []
+
+    class Session:
+        status = 200
+        content_length = None
+
+        def get(self, url, allow_redirects):
+            assert not allow_redirects
+            requested.append(url)
+            if blocked in url:
+                raise aiohttp.ClientConnectionError()
+            self.content = self
+            return self
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def iter_chunked(self, size):
+            yield b"\xff\xd8\xff\xe0"
+
+    path = "/file/example_1-x.jpg?size=1&key=test"
+    html = message(69, f"""<a class="tgme_widget_message_photo_wrap"
+        style="background-image:url('https://cdn4.telesco.pe{path}')">
+        <div class="tgme_widget_message_photo"></div></a>""")
+    posts = parse_preview(html)
+    asyncio.run(cache_media(Session(), tmp_path, posts))
+    assert posts[0]["media"][0]["file"].endswith(".jpg")
+    assert "incomplete" not in posts[0]
+    assert requested == ["https://cdn4.cdn-telegram.org" + path] + (
+        ["https://cdn4.telesco.pe" + path] if blocked == "cdn-telegram.org" else [])
