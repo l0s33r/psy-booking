@@ -98,8 +98,15 @@
     // Session recording (webvisor) and click maps are intentionally OFF: the page contains a booking form.
     window.ym(YM_ID, 'init', { webvisor: false, clickmap: false, trackLinks: false, accurateTrackBounce: false });
   }
+  // Only these reviewed, constant event names may leave the browser.
+  // Never attach a URL, form field, appointment time or consultation subject.
+  const allowedGoals = new Set(['book_click', 'slot_selected', 'format_selected', 'bot_click', 'card_open', 'card_booking_click']);
   window.trackGoal = function (name) {
-    try { if (window.__ym && typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', name); } catch (e) {}
+    try {
+      if (store.get('analytics') === 'yes' && window.__ym && allowedGoals.has(name) && typeof window.ym === 'function') {
+        window.ym(YM_ID, 'reachGoal', name);
+      }
+    } catch (e) {}
   };
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[href="#booking"]') : null;

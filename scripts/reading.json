@@ -1,0 +1,106 @@
+{
+  "choose-psychologist": {
+    "date": "2027-01-01",
+    "ru": {
+      "title": "Как выбрать психолога: вопросы до первой встречи",
+      "summary": "Что узнать об образовании, подходе, стоимости и формате, чтобы решить, подходит ли вам специалист.",
+      "intro": "Вы открыли несколько сайтов психологов. У всех разные методы, цены и описания. Не обязательно разобраться во всех терминах, прежде чем записаться. Начать можно с вопросов, ответы на которые помогут принять решение.",
+      "blocks": [
+        ["Что узнать о специалисте", "Посмотрите, какое образование и дополнительную подготовку указывает психолог, с какими запросами и возрастными группами работает. Если описание непонятно, можно спросить, как проходит встреча и в каких ситуациях специалист рекомендует обратиться за другой помощью."],
+        ["О чём спросить заранее", "Какой формат встречи, сколько она длится, как согласовываются цели, что входит в стоимость? Как устроены конфиденциальность и отмена записи? Ответы должны быть понятны вам, а не только человеку с профильным образованием."],
+        ["После знакомства", "Первая встреча может помочь оценить, удобно ли вам общаться, понятно ли объясняет специалист свои подходы и уважает ли ваши вопросы. Не нужно заранее обещать себе целый курс: уточните, какие варианты продолжения возможны."],
+        ["Где посмотреть условия Юлии", "Образование, направления работы и форматы занятий указаны на главной странице. Перед записью можно написать Юлии, если какое-то условие осталось неясным."]
+      ]
+    },
+    "en": {
+      "title": "Choosing a psychologist: questions before the first meeting",
+      "summary": "What to ask about training, approach, fees and format before deciding whether a practitioner fits.",
+      "intro": "You have opened several psychologists' websites. Each lists different approaches, prices and descriptions. You do not need to understand every technical term before making an appointment. Start with questions whose answers can help you decide.",
+      "blocks": [
+        ["What to find out about a practitioner", "Look at their education and further training, the kinds of concerns they work with, and the age groups they see. If the description is unclear, ask what a session involves and when they would suggest contacting another professional."],
+        ["Questions to ask in advance", "What is the session format and duration, how are goals agreed, and what does the fee include? How do confidentiality and cancellation work? The answers should make sense to you, not only to a trained specialist."],
+        ["After getting acquainted", "The first meeting can help you assess whether communication feels comfortable, whether the practitioner explains their approach clearly, and whether your questions are respected. You do not need to commit to a whole course in advance; ask what options exist for continuing."],
+        ["Find Julia's practice information", "Julia's education, areas of work and session formats are listed on the homepage. You can contact her before making an appointment if a condition is unclear."]
+      ]
+    },
+    "sources": [{"label":"American Psychological Association — Choosing a psychologist","url":"https://www.apa.org/topics/psychotherapy/choose-therapist"}]
+  },
+  "online-session": {
+    "date": "2027-01-01",
+    "ru": {
+      "title": "Онлайн-консультация: как подготовиться к видеовстрече",
+      "summary": "Короткий технический чек-лист для разговора по видео: устройство, звук, ссылка и спокойное пространство.",
+      "intro": "Перед первой онлайн-встречей бывает удобнее заранее проверить технические мелочи. Для консультаций Юлии используется Яндекс Телемост, ссылка приходит в бот, через который оформлена запись.",
+      "blocks": [
+        ["Выберите место", "Если есть возможность, выделите время, когда вас не будут отвлекать, и место, где вы можете говорить так, чтобы вас не слышали посторонние. Наушники помогают не передавать звук собеседника в комнату, но не скрывают вашу собственную речь."],
+        ["Проверьте устройство", "Заранее проверьте заряд, доступ к интернету, камеру, микрофон и звук. Закройте уведомления, которые могут мешать разговору; оставьте возможность связаться со специалистом, если соединение прервётся."],
+        ["Открывайте только ожидаемую ссылку", "Используйте ссылку из бота, через который вы записались. Если её не видно или возникла техническая ошибка, свяжитесь с Юлией через указанные на сайте контакты. Не пересылайте ссылку на личную встречу другим людям."],
+        ["Перед разговором", "Можно держать под рукой свои вопросы об условиях работы или оставить их для начала встречи. Для записи через бот не требуется указывать диагноз или историю болезни."]
+      ]
+    },
+    "en": {
+      "title": "Online counselling: a practical video-session checklist",
+      "summary": "Prepare your device, audio, meeting link and a private space for an online appointment.",
+      "intro": "Before a first video appointment, checking a few practical details can make the logistics easier. Julia's consultations use Yandex Telemost; the meeting link arrives in the bot you used to book.",
+      "blocks": [
+        ["Choose your space", "If possible, set aside a time when you will not be interrupted and a place where others cannot hear you. Headphones keep the other person's audio out of the room, but they do not conceal your own voice."],
+        ["Check your device", "Check the battery, internet connection, camera, microphone and sound beforehand. Close notifications that could interrupt the conversation and have a way to contact the practitioner if your connection drops."],
+        ["Open the expected link", "Use the link from the bot you booked through. If it is missing or a technical problem occurs, contact Julia through the details on the site. Do not forward a private meeting link to other people."],
+        ["Before speaking", "You can keep your questions about the practical arrangements nearby or save them for the beginning of your appointment. Booking through the bot does not require a diagnosis or medical history."]
+      ]
+    },
+    "sources": [{"label":"U.S. HHS — Preparing for a virtual appointment / device guidance","url":"https://telehealth.hhs.gov/patients/what-should-i-know-before-my-telehealth-visit"},{"label":"U.S. HHS — Data and privacy for virtual visits","url":"https://telehealth.hhs.gov/patients/additional-resources/data-privacy"}]
+  },
+  "session-fees": {
+    "date": "2027-01-01",
+    "ru": {
+      "title": "Сколько стоит консультация психолога и как выбрать длительность",
+      "summary": "Форматы консультаций Юлии, длительность и правила записи: практический обзор перед бронированием.",
+      "intro": "Когда вы сравниваете консультации, полная стоимость и длительность помогают планировать время и бюджет. Здесь собраны опубликованные условия индивидуальной онлайн-практики Юлии.",
+      "blocks": [
+        ["Первая встреча", "Диагностическая консультация длится 60 минут и стоит 1000 ₽. Это знакомство, обсуждение запроса и возможность понять, подходит ли вам совместная работа."],
+        ["Регулярные и расширенные встречи", "Регулярная сессия — 60 минут, 1500 ₽. Расширенная — 80 минут, 2000 ₽. Если неясно, какой формат лучше выбрать, можно уточнить перед бронированием."],
+        ["Предоплата", "Действующие условия: 50% стоимости в течение 15 минут после бронирования и подтверждение скриншотом в боте; остаток после консультации. Актуальные условия также указаны на главной странице."],
+        ["Запись и изменение планов", "Отмена или перенос бесплатны, если сообщить не позднее чем за 24 часа до начала. Более поздние изменения согласовываются индивидуально. Можно начать с одного визита и затем самостоятельно решить, продолжать ли встречи."]
+      ]
+    },
+    "en": {
+      "title": "Counselling fees and session lengths: choosing a format",
+      "summary": "Julia's published session formats, durations and booking conditions in one practical overview.",
+      "intro": "When comparing consultations, the full fee and session length help you plan time and budget. This page gathers the published conditions of Julia's individual online practice.",
+      "blocks": [
+        ["First meeting", "The introductory diagnostic consultation is 60 minutes and costs 1000 RUB. It is an opportunity to get acquainted, discuss your concerns and see whether working together feels right."],
+        ["Regular and extended meetings", "A regular session is 60 minutes for 1500 RUB. An extended session is 80 minutes for 2000 RUB. If you are unsure which format to select, you can ask before booking."],
+        ["Deposit", "The current conditions are a 50% deposit within 15 minutes after booking and confirmation with a screenshot in the bot; the remaining balance is due after the consultation. Up-to-date terms are also shown on the homepage."],
+        ["Appointments and changing plans", "Cancellation or rescheduling is free if notice is provided at least 24 hours before the start; later changes are agreed individually. You can begin with one visit, then decide whether to continue."]
+      ]
+    },
+    "sources": []
+  },
+  "booking-privacy": {
+    "date": "2027-01-01",
+    "ru": {
+      "title": "Запись к психологу онлайн: время, перенос и персональные данные",
+      "summary": "Как проверить часовой пояс, перенести запись и узнать, какие сведения нужны боту.",
+      "intro": "Условия записи важно знать до того, как выбирать время. В онлайн-практике Юлии действует единый календарь, а подтверждение происходит в мессенджере.",
+      "blocks": [
+        ["Московское время", "Календарь показывает время по Москве. Если вы находитесь в другом часовом поясе, проверьте местную дату и время до подтверждения: для вечерних встреч местный день тоже может отличаться."],
+        ["Как перенести или отменить", "В Telegram команда /bookings открывает ваши записи. Условия предусматривают бесплатный перенос или отмену не позднее чем за 24 часа до начала; позднее решение согласовывается индивидуально. Если нужной функции не видно, используйте контакт Юлии."],
+        ["Какие данные нужны для записи", "Согласно опубликованной политике, запись использует сведения о профиле в выбранном мессенджере, дату, время и согласие. Бот не просит сообщать диагноз, историю болезни или содержание консультации. Не добавляйте эти сведения в сообщения боту и скрывайте лишнюю банковскую информацию на платёжных скриншотах."],
+        ["Где узнать больше", "В политике обработки данных перечислены получатели, сроки хранения и способы отзыва согласия. В ней также объясняется отдельное согласие на аналитику посещений. Условия записи и политика доступны на главной странице и по ссылкам ниже."]
+      ]
+    },
+    "en": {
+      "title": "Booking online: time zones, rescheduling and personal data",
+      "summary": "Check the time zone, change an appointment and learn which information the bot requires.",
+      "intro": "It is helpful to know the booking conditions before choosing a time. Julia's online practice uses one calendar and confirms appointments in a messenger.",
+      "blocks": [
+        ["Moscow time", "The calendar uses Moscow time. If you are in another time zone, check the local date and time before confirming: the calendar day may differ for evening appointments."],
+        ["Rescheduling or cancelling", "In Telegram, /bookings opens your appointments. The published conditions allow free rescheduling or cancellation with at least 24 hours' notice; later changes are agreed individually. If the required option is not visible, contact Julia."],
+        ["What booking data is needed", "According to the published policy, booking uses selected messenger profile details, the appointment date and time, and consent. The bot does not request a diagnosis, medical history or consultation contents. Do not include those details in bot messages and omit unrelated banking information from payment screenshots."],
+        ["Where to learn more", "The data processing policy describes recipients, retention and how to withdraw consent. It also explains separate consent to visit analytics. Booking terms and the privacy policy are linked on the homepage and below."]
+      ]
+    },
+    "sources": []
+  }
+}

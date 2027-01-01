@@ -20,7 +20,16 @@ def get(path):
 
 def indexing():
     urls = [node.text for node in ET.fromstring(get("/sitemap.xml")).iterfind(".//{*}loc")]
-    assert len(set(urls)) == len(urls) == 12
+    assert len(set(urls)) == len(urls) == 24
+    sitemap = ET.fromstring(get("/sitemap.xml"))
+    for entry in sitemap:
+        url = entry.find("{*}loc").text
+        if "/docs/" in url:
+            continue
+        pairs = {link.get("hreflang"): link.get("href") for link in entry.findall("{*}link")}
+        assert set(pairs) == {"ru", "en", "x-default"}, url
+        assert pairs["ru"] == pairs["x-default"] and set(pairs.values()) <= set(urls)
+        assert (pairs["en"] if "/en/" in url else pairs["ru"]) == url
     assert f"Sitemap: {ORIGIN}/sitemap.xml" in get("/robots.txt")
     for url in urls:
         assert url.startswith(ORIGIN + "/")
@@ -38,6 +47,22 @@ def indexing():
         graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)[1])
         assert graph["@context"] == "https://schema.org"
         assert graph["@graph"][0]["@type"] == "Person"
+        if path.endswith(".html") and not any(path.endswith("/" + topic + ".html") for topic in ("anxiety", "relationships", "burnout")):
+            crumbs = next(item for item in graph["@graph"] if item["@type"] == "BreadcrumbList")
+            assert crumbs["itemListElement"][-1]["item"] == url
+            assert '<a class="more" href="' + ("/en/" if lang == "en" else "/") + '#education">' in html
+        if path.endswith("/guides.html"):
+            collection = next(item for item in graph["@graph"] if item["@type"] == "CollectionPage")
+            assert len(collection["mainEntity"]["itemListElement"]) == 7
+        if any(path.endswith("/" + slug + ".html") for slug in
+               ("choose-psychologist", "online-session", "session-fees", "booking-privacy")):
+            assert 'datetime="2027-01-01"' in html
+            assert not any(item["@type"] == "Article" for item in graph["@graph"])
+            assert 'name="author"' not in html
+            assert '<script defer' not in html
+        if path.endswith("/first-visit.html"):
+            assert "1000" in html and "Telegram" in html
+            assert not any(item["@type"] == "Article" for item in graph["@graph"])
 
 
 def browser_checks(engine):
@@ -100,6 +125,20 @@ def browser_checks(engine):
         page.locator("[data-lang=en]").click()
         assert page.locator("#botTg").get_attribute("href") == current
         expect(page.locator("#sessionType")).to_have_value("diag")
+        for prefix in ("", "en/"):
+            page.goto(BASE + f"/{prefix}guides.html")
+            expect(page.locator(".reading-card")).to_have_count(7)
+            expect(page.locator(".guide-author")).to_be_visible()
+            page.locator(".reading-card").first.click()
+            expect(page.locator("article h1")).to_be_visible()
+            page.go_back()
+            expect(page.locator(".reading-card")).to_have_count(7)
+            page.locator(".related a[href$='first-visit.html']").click()
+            expect(page.locator(".visit-facts")).to_be_visible()
+            expect(page.locator(".guide-author a[href$='#education']")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.locator("main .btn").click()
+            expect(page.locator("#booking")).to_be_in_viewport()
         for key in ("here", "kind", "rest", "en-here", "en-kind", "en-rest"):
             page.goto(BASE + f"/cards/{key}.html")
             assert page.locator('meta[property="og:image"]').get_attribute("content") == ORIGIN + f"/cards/{key}.jpg"

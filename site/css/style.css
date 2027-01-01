@@ -406,3 +406,31 @@ html:has(#reader[open]){overflow:hidden}
 #attachments :is(img,video,audio){display:block;width:100%;max-height:50vh;object-fit:contain;border-radius:16px}
 #attachments video{background:var(--ink);aspect-ratio:16/9}
 #attachments .round{width:min(100%,320px,48vh);margin:auto;aspect-ratio:1;border-radius:50% 50% 18px 18px}
+
+/* Search-entry pages keep the same paper palette and typography as the home. */
+.reading-link{margin:1.6rem 0 0;text-align:center}
+.crumbs{display:flex;flex-wrap:wrap;gap:.45rem;align-items:baseline;margin:0 0 1.5rem;font-size:.82rem;line-height:1.55;color:var(--pine)}
+.crumbs a{font-weight:700}
+.crumbs [aria-current]{overflow-wrap:anywhere}
+.guide-author{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:1.25rem;padding:1.4rem;margin:2.5rem 0 1.2rem;background:var(--sage);border-radius:24px}
+.guide-author img{width:100px;height:132px;border-radius:46% 46% 36% 36%;object-fit:cover}
+.guide-author h2{margin:.2rem 0;font-size:1.4rem;line-height:1.2}
+.guide-author p{margin:.3rem 0}
+.guide-author .more{display:block;margin-top:.55rem}
+.reading-intro{font-size:clamp(1.05rem,2vw,1.25rem)}
+.reading-list{display:grid;gap:.8rem;margin:2rem 0}
+.reading-card{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:1.3rem;padding:1.3rem;background:var(--white);border:1px solid var(--line);border-radius:24px;text-decoration:none;color:var(--ink)}
+.reading-card .sketch{width:100px;margin:0}
+.reading-card h2{font-size:clamp(1.2rem,3vw,1.55rem);margin:.25em 0}
+.reading-card p{margin:.35rem 0}
+.reading-card .more{display:inline-block;margin-top:.4rem}
+.visit-facts{display:flex;gap:.5rem;flex-wrap:wrap;margin:1.2rem 0}
+.visit-facts span{padding:.5rem .9rem;border-radius:24px;background:var(--sage);font-weight:700;font-size:.92rem}
+@media(max-width:480px){
+  .guide-author,.reading-card{grid-template-columns:70px minmax(0,1fr);gap:.8rem;padding:1rem}
+  .guide-author img{width:70px;height:95px}
+  .reading-card .sketch{width:70px}
+}
+
+.reading-card-info{grid-template-columns:minmax(0,1fr)}
+.reading-sources ul{overflow-wrap:anywhere}

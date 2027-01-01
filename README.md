@@ -81,7 +81,7 @@ Open [the English site](http://127.0.0.1:8765/en/) or [the Russian site](http://
 
 Edit [the landing page template](scripts/home.html), [English copy](scripts/en.json) and [short guides](scripts/guides.json). Run `node scripts/pages.mjs` from the repository root and include the generated HTML and sitemap in the same change. The generator uses only Node's standard library. The server serves the checked-in output directly. Lint fails if it differs from the source. Dynamic calendar messages live in `site/js/i18n.js`.
 
-The [Russian](https://juliaturbasova.ru/) and [English](https://juliaturbasova.ru/en/) homepages link to separate guides on anxiety, relationships and burnout. Each pair has canonical and reciprocal language links. The four bilingual legal documents retain their original URLs under `site/docs/`. The Telegram command `/documents` opens the document library and education links. The Telegram booking conversation is in Russian.
+The [Russian](https://juliaturbasova.ru/) and [English](https://juliaturbasova.ru/en/) homepages link to separate guides on anxiety, relationships and burnout. Each pair has canonical and reciprocal language links. The reading hub and first-session information pages provide crawlable paths to the existing articles, education, and booking information without adding new clinical claims. See [search visibility and privacy-safe reporting](docs/DISCOVERY.md). The four bilingual legal documents retain their original URLs under `site/docs/`. The Telegram command `/documents` opens the document library and education links. The Telegram booking conversation is in Russian.
 
 ### Sharing a card
 
